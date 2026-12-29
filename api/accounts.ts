@@ -3,7 +3,7 @@ import { ensureAccountsSchema } from './schema.js';
 import { requireAccount, requireAccountProfile } from './auth-helper.js';
 import { accountDeleteSchema, accountUpdateSchema } from './schemas.js';
 import { parseBody } from './validate.js';
-import type { VercelRequest, VercelResponse } from './http-types.js';
+import type { VercelRequest, VercelResponse } from '../server/http-types.js';
 
 interface AccountRow {
   acc_id: number;

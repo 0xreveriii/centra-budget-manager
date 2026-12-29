@@ -66,7 +66,7 @@ function getMonthsRemaining(deadline: string): number {
 const SavingsGoals: React.FC = () => {
   const formatCurrency = useCurrencyFormatter();
   const showCurrencySymbol = useUiStore((state) => state.showCurrencySymbol);
-  const { data: goals = [], isLoading } = useGoals();
+  const { data: goals = [], isPending, isLoadingError } = useGoals();
   const createGoalMut  = useCreateGoal();
   const updateGoalMut  = useUpdateGoal();
   const deleteGoalMut  = useDeleteGoal();
@@ -266,7 +266,8 @@ const SavingsGoals: React.FC = () => {
   // ── Min date for deadline picker = today ──
   const todayStr = new Date().toISOString().split("T")[0];
 
-  if (isLoading) {
+  if (isLoadingError) return null; // The shared sync banner offers a retry.
+  if (isPending) {
     return <PageSkeleton variant="goals" label="Loading savings goals" />;
   }
 

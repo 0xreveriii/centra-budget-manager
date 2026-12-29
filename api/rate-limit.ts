@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
-import type { VercelRequest, VercelResponse } from './http-types.js';
+import type { VercelRequest, VercelResponse } from '../server/http-types.js';
 
 interface RateLimitRow {
   request_count: number | string;

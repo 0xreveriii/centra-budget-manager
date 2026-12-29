@@ -1,3 +1,8 @@
+import { PlanSummary } from "@/components/PlanSummary";
+import { walletHasTransaction } from "@/lib/wallet-activity";
+import { Link } from "react-router-dom";
+import { ChevronLeft, ChevronRight, RefreshCw, WalletCards, ArrowDownLeft, ArrowUpRight, PiggyBank } from "lucide-react";
+import { DATE_RANGE_OPTIONS, getDateRangeBounds, type DateRangeOption } from "@/lib/dashboard-period";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -19,14 +24,11 @@ import { StyledSelect } from "@/components/ui/styled-select";
 import { useUiStore } from "@/stores/ui-store";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { PageSkeleton } from "@/components/PageSkeleton";
-import { CountUpValue } from "@/components/CountUpValue";
 import { getTransactionStyle } from "@/lib/transaction-style";
 
 const EMPTY_WALLETS: Wallet[] = [];
 const EMPTY_TRANSACTIONS: Transaction[] = [];
 
-const DATE_RANGE_OPTIONS = ["Today", "Week", "Month", "Quarter", "Year"] as const;
-type DateRangeOption = (typeof DATE_RANGE_OPTIONS)[number];
 
 function formatDisplayName(username?: string | null): string {
   if (!username) return "User";
@@ -42,56 +44,13 @@ function formatDate(dateStr: string): string {
   });
 }
 
-function getDateRangeBounds(range: DateRangeOption, reference = new Date()) {
-  const now = new Date(reference);
-  let start = new Date(now);
-  let end = new Date(now);
-
-  if (range === "Today") {
-    start.setHours(0, 0, 0, 0);
-    end.setHours(23, 59, 59, 999);
-    return { start, end };
-  }
-
-  if (range === "Week") {
-    start.setDate(start.getDate() - 6);
-    start.setHours(0, 0, 0, 0);
-    end.setHours(23, 59, 59, 999);
-    return { start, end };
-  }
-
-  if (range === "Month") {
-    start = new Date(now.getFullYear(), now.getMonth(), 1);
-    end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-    return { start, end };
-  }
-
-  if (range === "Quarter") {
-    const quarterStartMonth = Math.floor(now.getMonth() / 3) * 3;
-    start = new Date(now.getFullYear(), quarterStartMonth, 1);
-    end = new Date(now.getFullYear(), quarterStartMonth + 3, 0, 23, 59, 59, 999);
-    return { start, end };
-  }
-
-  start = new Date(now.getFullYear(), 0, 1);
-  end = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
-  return { start, end };
-}
-
-function getRangeDescriptor(range: DateRangeOption): string {
-  if (range === "Today") return "today's";
-  if (range === "Week") return "weekly";
-  if (range === "Month") return "monthly";
-  if (range === "Quarter") return "quarterly";
-  return "yearly";
-}
-
-function getEmptyExpenseMessage(range: DateRangeOption): string {
-  if (range === "Today") return "No expenses today yet";
-  if (range === "Week") return "No expenses this week yet";
-  if (range === "Month") return "No expenses this month yet";
-  if (range === "Quarter") return "No expenses this quarter yet";
-  return "No expenses this year yet";
+function periodLabel(range: DateRangeOption, { start, end }: ReturnType<typeof getDateRangeBounds>) {
+  const date = (value: Date) => value.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  if (range === "Day") return date(start);
+  if (range === "Week") return date(start) + " – " + date(end);
+  if (range === "Month") return start.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  if (range === "Quarter") return "Q" + (1 + start.getMonth() / 3) + " " + start.getFullYear();
+  return String(start.getFullYear());
 }
 
 function buildCashflowData(
@@ -100,7 +59,7 @@ function buildCashflowData(
   start: Date,
   end: Date,
 ) {
-  if (range === "Today") {
+  if (range === "Day") {
     const data = Array.from({ length: 24 }, (_, hour) => ({
       label: new Date(2024, 0, 1, hour).toLocaleTimeString("en-US", { hour: "numeric" }),
       fullLabel: new Date(start.getFullYear(), start.getMonth(), start.getDate(), hour).toLocaleTimeString("en-US", {
@@ -141,7 +100,7 @@ function buildCashflowData(
     transactions.forEach((tx) => {
       const txDate = new Date(tx.dateoftrans);
       if (txDate < start || txDate > end) return;
-      const diffDays = Math.floor((txDate.getTime() - start.getTime()) / 86400000);
+      const diffDays = (txDate.getDay() - start.getDay() + 7) % 7;
       const bucket = data[diffDays];
       if (!bucket) return;
       if (tx.type === "Income") bucket.Income += Number(tx.amount);
@@ -238,7 +197,6 @@ const Dashboard = () => {
   const transactions = transactionQuery.data ?? EMPTY_TRANSACTIONS;
   const [selectedWalletId, setSelectedWalletId] = useState<string>("all");
   const [selectedDateRange, setSelectedDateRange] = useState<DateRangeOption>("Month");
-  const [animateTopCategories, setAnimateTopCategories] = useState(false);
   const displayName = formatDisplayName(user?.username);
 
   const selectedWallet = useMemo(() => {
@@ -250,28 +208,36 @@ const Dashboard = () => {
     return selectedWallet ? [selectedWallet] : wallets;
   }, [selectedWallet, wallets]);
 
-  const rangeBounds = useMemo(() => getDateRangeBounds(selectedDateRange), [selectedDateRange]);
+  const [offset, setOffset] = useState(0);
+  const [today, setToday] = useState(() => new Date());
+  useEffect(() => {
+    const midnight = new Date(today);
+    midnight.setHours(24, 0, 0, 0);
+    const timer = window.setTimeout(() => setToday(new Date()), midnight.getTime() - Date.now());
+    return () => window.clearTimeout(timer);
+  }, [today]);
 
-  const filteredTransactions = useMemo(() => {
-    return transactions.filter((tx) => {
-      const walletId = String(tx.wallet_id ?? "");
-      const fromId = String(tx.transfer_from_wallet_id ?? "");
-      const toId = String(tx.transfer_to_wallet_id ?? "");
-      const walletMatch =
-        selectedWalletId === "all" ||
-        walletId === selectedWalletId ||
-        fromId === selectedWalletId ||
-        toId === selectedWalletId;
+  const rangeBounds = useMemo(() => getDateRangeBounds(selectedDateRange, offset, today), [selectedDateRange, offset, today]);
+  const previous = getDateRangeBounds(selectedDateRange, offset - 1, today);
 
-      if (!walletMatch) return false;
+  const walletActivity = useMemo(() => selectedWallet
+    ? transactions.filter((tx) => walletHasTransaction(tx, selectedWallet.wallet_id))
+    : transactions, [selectedWallet, transactions]);
+  const filteredTransactions = useMemo(() => walletActivity.filter((tx) => {
+    const date = new Date(tx.dateoftrans);
+    return date >= rangeBounds.start && date <= rangeBounds.end;
+  }), [walletActivity, rangeBounds]);
 
-      const txDate = new Date(tx.dateoftrans);
-      return txDate >= rangeBounds.start && txDate <= rangeBounds.end;
-    });
-  }, [transactions, selectedWalletId, rangeBounds]);
+  const prior = { Income: 0, Expense: 0 };
+  for (const tx of walletActivity) {
+    const date = new Date(tx.dateoftrans);
+    if (date >= previous.start && date <= previous.end && (tx.type === "Income" || tx.type === "Expense")) {
+      prior[tx.type] += Number(tx.amount);
+    }
+  }
 
   const totalBalance = visibleWallets.reduce(
-    (sum, wallet) => sum + Number((wallet as { calculated_balance?: string }).calculated_balance || 0),
+    (sum, wallet) => sum + Number(wallet.calculated_balance || 0),
     0,
   );
 
@@ -285,8 +251,6 @@ const Dashboard = () => {
 
   const netCashFlow = periodIncome - periodExpenses;
   const savingsRate = periodIncome > 0 ? (netCashFlow / periodIncome) * 100 : 0;
-  const savingsTarget = 40;
-  const savingsCircle = Math.max(0, Math.min((savingsRate / 100) * 175.9, 175.9));
 
   const cashflowData = useMemo(() => {
     return buildCashflowData(selectedDateRange, filteredTransactions, rangeBounds.start, rangeBounds.end);
@@ -323,12 +287,6 @@ const Dashboard = () => {
     .slice(0, 5);
 
   useEffect(() => {
-    setAnimateTopCategories(false);
-    const frame = window.requestAnimationFrame(() => setAnimateTopCategories(true));
-    return () => window.cancelAnimationFrame(frame);
-  }, [topCategories]);
-
-  useEffect(() => {
     if (
       selectedWalletId !== "all" &&
       !wallets.some((wallet) => String(wallet.wallet_id) === selectedWalletId)
@@ -338,14 +296,19 @@ const Dashboard = () => {
   }, [selectedWalletId, wallets]);
 
   const selectedWalletLabel = selectedWallet ? selectedWallet.name : "All wallets";
-  const cashflowDescription = getRangeDescriptor(selectedDateRange);
-  const emptyExpenseMessage = getEmptyExpenseMessage(selectedDateRange);
+  const priorLabel = periodLabel(selectedDateRange, previous);
+  const metrics = [
+    { label: "Current balance", Icon: WalletCards, amount: totalBalance, detail: selectedWalletLabel, color: "text-emerald-200" },
+    { label: "Income", Icon: ArrowDownLeft, amount: periodIncome, detail: priorLabel + " · " + formatCurrency(prior.Income), color: "text-emerald-600" },
+    { label: "Expenses", Icon: ArrowUpRight, amount: periodExpenses, detail: priorLabel + " · " + formatCurrency(prior.Expense), color: "text-error" },
+    { label: "Net cash flow", Icon: PiggyBank, amount: netCashFlow, detail: periodIncome > 0 ? savingsRate.toFixed(1) + "% savings rate" : "No income recorded", color: "text-primary" },
+  ];
 
-  if (walletQuery.isLoading || transactionQuery.isLoading) {
+  if (walletQuery.isPending || transactionQuery.isPending) {
     return <PageSkeleton variant="dashboard" label="Loading dashboard" />;
   }
 
-  if (walletQuery.isError || transactionQuery.isError) {
+  if (walletQuery.isLoadingError || transactionQuery.isLoadingError) {
     return (
       <section className="mx-auto mt-20 max-w-[576px] rounded-2xl border border-rose-200 bg-surface-container-lowest p-8 text-center shadow-sm">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-700">
@@ -362,17 +325,17 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="animate-fade-in space-y-3">
-      <section className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+    <div className="space-y-5">
+      <section className="flex flex-col items-start justify-between gap-4 xl:flex-row xl:items-center">
         <div className="min-w-0">
-          <h1 className="font-h1 text-h1 text-on-background">Welcome back, {displayName}</h1>
+          <h1 className="font-h1 text-h1 text-on-background [overflow-wrap:anywhere] max-sm:text-2xl">Welcome back, {displayName}</h1>
         </div>
 
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-3 md:w-auto md:max-w-[384px] md:flex-1">
-          <div className="relative min-w-[150px] flex-[1_1_150px]">
+        <div className="grid w-full min-w-0 grid-cols-2 gap-3 xl:max-w-[384px]">
+          <div className="relative min-w-0">
             <StyledSelect
               value={selectedDateRange}
-              onChange={(value) => setSelectedDateRange(value as DateRangeOption)}
+              onChange={(value) => { setSelectedDateRange(value as DateRangeOption); setOffset(0); }}
               options={DATE_RANGE_OPTIONS.map((option) => ({ value: option, label: option }))}
               className="h-11 md:h-10 rounded-xl bg-surface-container-low pl-9 pr-2 text-sm font-semibold text-on-surface shadow-none hover:bg-surface-container-lowest"
               aria-label="Date range"
@@ -382,7 +345,7 @@ const Dashboard = () => {
             </span>
           </div>
 
-          <div className="relative min-w-[150px] flex-[1_1_150px]">
+          <div className="relative min-w-0">
             <StyledSelect
               value={selectedWalletId}
               onChange={setSelectedWalletId}
@@ -397,146 +360,60 @@ const Dashboard = () => {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-gutter sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest p-lg transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-outline hover:shadow-md dark:hover:border-outline-variant/80 dark:hover:shadow-[0_14px_30px_rgba(0,0,0,0.45)] motion-reduce:transform-none">
-          <div className="flex items-center justify-between">
-            <span className="text-label-caps font-label-caps uppercase text-on-surface-variant">
-              Current Balance
-            </span>
-            <span className="material-symbols-outlined text-secondary">
-              account_balance_wallet
-            </span>
-          </div>
-          <div>
-            <div className="font-h2 text-h2 text-primary">
-              <CountUpValue value={totalBalance} formatValue={formatCurrency} />
-            </div>
-            <div className="mt-1 text-[12px] font-medium text-on-surface-variant">
-              {selectedWallet
-                ? selectedWallet.name
-                : wallets.length === 0
-                  ? "Held across 0 active wallets"
-                  : "Across " + wallets.length + " active wallets"}
-            </div>
-          </div>
+      <section aria-label="Reporting period" className="flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex items-center rounded-xl border border-outline-variant bg-surface-container-lowest">
+          <button aria-label="Previous period" className="rounded-xl p-3 hover:bg-surface-container-low" onClick={() => setOffset(offset - 1)}>
+            <ChevronLeft size={18} />
+          </button>
+          <strong aria-live="polite" className="min-w-28 text-center text-xs sm:text-sm">{periodLabel(selectedDateRange, rangeBounds)}</strong>
+          <button aria-label="Next period" disabled={offset === 0} className="rounded-xl p-3 enabled:hover:bg-surface-container-low disabled:opacity-30" onClick={() => setOffset(offset + 1)}>
+            <ChevronRight size={18} />
+          </button>
         </div>
-
-        <div className="flex flex-col gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest p-lg transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-outline hover:shadow-md dark:hover:border-outline-variant/80 dark:hover:shadow-[0_14px_30px_rgba(0,0,0,0.45)] motion-reduce:transform-none">
-          <div className="flex items-center justify-between">
-            <span className="text-label-caps font-label-caps uppercase text-on-surface-variant">
-              Income
-            </span>
-            <span className="material-symbols-outlined text-emerald-600">
-              trending_up
-            </span>
-          </div>
-          <div>
-            <div className="font-h2 text-h2 text-on-background">
-              <CountUpValue value={periodIncome} formatValue={formatCurrency} />
-            </div>
-            <div className="mt-1 flex items-center gap-1 text-[12px] font-bold text-emerald-600">
-              <span className="material-symbols-outlined text-[14px]">arrow_upward</span>
-              Selected period
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest p-lg transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-outline hover:shadow-md dark:hover:border-outline-variant/80 dark:hover:shadow-[0_14px_30px_rgba(0,0,0,0.45)] motion-reduce:transform-none">
-          <div className="flex items-center justify-between">
-            <span className="text-label-caps font-label-caps uppercase text-on-surface-variant">
-              Expenses
-            </span>
-            <span className="material-symbols-outlined text-error">trending_down</span>
-          </div>
-          <div>
-            <div className="font-h2 text-h2 text-on-background">
-              <CountUpValue value={periodExpenses} formatValue={formatCurrency} />
-            </div>
-            <div className="mt-1 flex items-center gap-1 text-[12px] font-bold text-error">
-              <span className="material-symbols-outlined text-[14px]">arrow_downward</span>
-              Selected period
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-lg transition-[transform,box-shadow,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-outline hover:shadow-md dark:hover:border-outline-variant/80 dark:hover:shadow-[0_14px_30px_rgba(0,0,0,0.45)] motion-reduce:transform-none">
-          <div className="flex w-full flex-col gap-2">
-            <span className="text-label-caps font-label-caps uppercase text-on-surface-variant">
-              Savings Rate
-            </span>
-            <div>
-              <div className="font-h2 text-h2 text-on-background">
-                <CountUpValue value={savingsRate} formatValue={(value) => `${value.toFixed(1)}%`} />
-              </div>
-              <div className="mt-1 text-[12px] font-medium text-on-surface-variant">
-                Target: {savingsTarget}% | Net: {formatCurrency(netCashFlow)}
-              </div>
-            </div>
-          </div>
-          <div className="relative h-16 w-16 shrink-0">
-            <svg className="h-full w-full -rotate-90 transform">
-              <circle
-                className="text-surface-container-high"
-                cx="32"
-                cy="32"
-                fill="transparent"
-                r="28"
-                stroke="currentColor"
-                strokeWidth="6"
-              />
-              <circle
-                className="text-primary"
-                cx="32"
-                cy="32"
-                fill="transparent"
-                r="28"
-                stroke="currentColor"
-                strokeDasharray="175.9"
-                strokeDashoffset={175.9 - savingsCircle}
-                strokeWidth="6"
-              />
-            </svg>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="material-symbols-outlined text-[20px] text-primary">
-                savings
-              </span>
-            </div>
-          </div>
-        </div>
+        {offset !== 0 && <button className="p-2 font-semibold text-primary underline" onClick={() => setOffset(0)}>Back to current period</button>}
+        <button
+          type="button"
+          onClick={() => void walletQuery.refetch()}
+          disabled={walletQuery.isFetching || walletQuery.isPaused}
+          className="ml-auto flex min-h-11 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low"
+          aria-label="Refresh balances and transactions"
+        >
+          <RefreshCw size={15} className={walletQuery.isFetching ? "motion-safe:animate-spin" : ""} />
+          {walletQuery.isFetching ? "Refreshing…" : walletQuery.isPaused ? "Offline" : "Updated " + new Date(walletQuery.dataUpdatedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+        </button>
       </section>
 
-      <section className="grid grid-cols-1 gap-gutter lg:grid-cols-[1.2fr_0.8fr]">
-        <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest p-lg shadow-sm">
-          <div className="mb-lg flex items-center justify-between">
-            <div>
-              <h3 className="font-h3 text-h3 text-primary">Cash Flow</h3>
-              <p className="text-body-sm text-on-surface-variant">Animated {cashflowDescription} income and expenses for {selectedWalletLabel.toLowerCase()}.</p>
+      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-5">
+        {metrics.map(({ label, amount, Icon, detail, color }, index) => (
+          <div key={label} className={`min-w-0 rounded-2xl border p-4 shadow-sm [overflow-wrap:anywhere] lg:p-5 ${index === 0
+            ? "border-transparent bg-linear-to-br from-[#003527] to-[#09664d] text-white"
+            : "border-outline-variant bg-surface-container-lowest text-on-surface"}`}>
+            <div className="flex items-center justify-between gap-1 text-sm font-semibold">
+              {label}
+              <Icon className={color + " shrink-0"} size={19} aria-hidden />
             </div>
-            <div className="rounded-full bg-surface-container-low px-3 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-on-surface-variant">
-              Income vs expenses
+            <div className="my-2 text-lg font-bold tracking-tight tabular-nums sm:text-2xl">
+              {formatCurrency(amount)}
+            </div>
+            <div className={index === 0 ? "text-xs text-emerald-100" : "text-xs text-on-surface-variant"}>{detail}</div>
+          </div>
+        ))}
+      </section>
+
+      <PlanSummary />
+
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-[1.35fr_1fr]">
+        <div className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm sm:p-lg">
+          <div className="mb-lg flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-h3 text-h3 text-primary">Cash flow</h3>
+            <div className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
+              <span className="size-2 rounded-full bg-[#10b981]" /> Income
+              <span className="ml-2 size-2 rounded-full bg-[#f43f5e]" /> Expenses
             </div>
           </div>
-
-          <div className="mb-4 grid grid-cols-3 gap-3 rounded-2xl border border-outline-variant/40 bg-surface-container-low p-3">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant/70">Income</p>
-              <p className="mt-1 text-sm font-semibold text-emerald-700">{formatCurrency(periodIncome)}</p>
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant/70">Expenses</p>
-              <p className="mt-1 text-sm font-semibold text-rose-700">{formatCurrency(periodExpenses)}</p>
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant/70">Net</p>
-              <p className={"mt-1 text-sm font-semibold " + (netCashFlow >= 0 ? "text-teal-700" : "text-rose-700")}>
-                {formatCurrency(netCashFlow)}
-              </p>
-            </div>
-          </div>
-
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={cashflowData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <AreaChart data={cashflowData} margin={{ top: 10, right: 10, left: -8, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
@@ -550,10 +427,11 @@ const Dashboard = () => {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-outline-variant)" strokeOpacity={0.45} />
                 <XAxis
                   dataKey="label"
+                  interval="equidistantPreserveStart"
+                  minTickGap={12}
                   axisLine={false}
                   tickLine={false}
                   tick={{ fill: "var(--color-on-surface-variant)", fontSize: 12 }}
-                  
                 />
                 <YAxis
                   axisLine={false}
@@ -589,9 +467,7 @@ const Dashboard = () => {
                   strokeWidth={3}
                   fillOpacity={1}
                   fill="url(#colorIncome)"
-                  isAnimationActive
-                  animationDuration={2600}
-                  animationEasing="ease-out"
+                  isAnimationActive={false}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   dot={false}
@@ -603,9 +479,7 @@ const Dashboard = () => {
                   strokeWidth={3}
                   fillOpacity={1}
                   fill="url(#colorExpense)"
-                  isAnimationActive
-                  animationDuration={2600}
-                  animationEasing="ease-out"
+                  isAnimationActive={false}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   dot={false}
@@ -615,34 +489,33 @@ const Dashboard = () => {
           </div>
         </div>
 
-        <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-lg shadow-sm">
+        <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm sm:p-lg">
           <div className="mb-lg flex items-center justify-between">
-            <h3 className="font-h3 text-h3 text-primary">Top Categories</h3>
+            <h3 className="font-h3 text-h3 text-primary">Top spending categories</h3>
           </div>
           <div className="space-y-5">
             {topCategories.length === 0 ? (
               <p className="py-8 text-center text-body-sm text-on-surface-variant">
-                {emptyExpenseMessage}
+                No expenses in this period
               </p>
             ) : (
-              topCategories.map((category, index) => (
+              topCategories.map((category) => (
                 <div
                   key={category.label}
-                  className={`flex items-center gap-4 rounded-2xl border border-outline-variant/40 bg-surface-container-low p-3 shadow-[0_8px_24px_rgba(15,23,42,0.04)] transition-all duration-500 ease-out ${animateTopCategories ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
-                  style={{ transitionDelay: `${index * 90}ms` }}
+                  className="flex items-center gap-4 py-2"
                 >
                   <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${category.bg} ${category.text}`}>
                     <span className="material-symbols-outlined">{category.icon}</span>
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="mb-1 flex items-end justify-between">
+                    <div className="mb-1 flex flex-wrap items-end justify-between gap-x-2">
                       <span className="truncate font-bold text-on-background">{category.label}</span>
-                      <span className="text-body-sm font-bold text-on-background">{category.amount}</span>
+                      <span className="text-body-sm font-bold text-on-background"><span className="mr-2 text-xs font-medium text-on-surface-variant">{category.percent}</span>{category.amount}</span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
                       <div
-                        className="h-full rounded-full bg-primary transition-[width] duration-900 ease-out"
-                        style={{ width: animateTopCategories ? category.percent : "0%" }}
+                        className="h-full rounded-full bg-primary motion-safe:transition-[width] motion-safe:duration-300"
+                        style={{ width: category.percent }}
                       />
                     </div>
                   </div>
@@ -653,24 +526,29 @@ const Dashboard = () => {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm">
-        <div className="flex items-center justify-between border-b border-outline-variant/40 p-lg">
-          <h3 className="font-h3 text-h3 text-primary">Recent Activity</h3>
+      <section className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm">
+        <div className="flex items-center justify-between gap-2 border-b border-outline-variant/40 p-4 sm:p-lg">
+          <h3 className="font-h3 text-h3 text-primary">Recent activity</h3>
+          <Link to="/transactions" onClick={() => {
+            const store = useUiStore.getState();
+            store.resetTxFilters();
+            if (selectedWallet) store.setTxWalletFilter(String(selectedWallet.wallet_id));
+          }} className="text-sm font-semibold text-primary hover:underline">{selectedWallet ? "Wallet transactions" : "All transactions"} →</Link>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full text-left max-lg:[&_td]:px-3 max-lg:[&_th]:px-3">
             <thead>
               <tr className="border-b border-outline-variant/40 bg-surface-container-low">
                 <th className="px-lg py-3 font-label-caps text-label-caps uppercase text-on-surface-variant">
                   Transaction
                 </th>
-                <th className="px-lg py-3 font-label-caps text-label-caps uppercase text-on-surface-variant">
+                <th className="hidden lg:table-cell px-lg py-3 font-label-caps text-label-caps uppercase text-on-surface-variant">
                   Type
                 </th>
-                <th className="px-lg py-3 font-label-caps text-label-caps uppercase text-on-surface-variant">
+                <th className="hidden lg:table-cell px-lg py-3 font-label-caps text-label-caps uppercase text-on-surface-variant">
                   Wallet
                 </th>
-                <th className="px-lg py-3 font-label-caps text-label-caps uppercase text-on-surface-variant">
+                <th className="hidden lg:table-cell px-lg py-3 font-label-caps text-label-caps uppercase text-on-surface-variant">
                   Date
                 </th>
                 <th className="px-lg py-3 text-right font-label-caps text-label-caps uppercase text-on-surface-variant">
@@ -682,7 +560,7 @@ const Dashboard = () => {
               {recentTx.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-lg py-8 text-center text-body-sm text-on-surface-variant">
-                    No transactions yet
+                    No transactions in this period
                   </td>
                 </tr>
               ) : (
@@ -694,11 +572,12 @@ const Dashboard = () => {
                     <tr key={tx.trans_id} className="transition-colors hover:bg-surface-container-low/70">
                       <td className="px-lg py-4">
                         <div className="flex items-center gap-3">
-                          <div className={`flex h-10 w-10 items-center justify-center rounded-full ${style.iconBg} ${style.iconColor}`}>
+                          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${style.iconBg} ${style.iconColor}`}>
                             <span className="material-symbols-outlined">{style.icon}</span>
                           </div>
                           <div>
-                            <div className="font-bold text-on-background">{tx.description}</div>
+                            <div className="font-bold text-on-background [overflow-wrap:anywhere]">{tx.description}</div>
+                            <div className="text-xs text-on-surface-variant lg:hidden">{formatDate(tx.dateoftrans)} · {tx.wallet_type} · {tx.type}</div>
                             {tx.category ? (
                               <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-on-surface-variant/70">
                                 {tx.category}
@@ -707,7 +586,7 @@ const Dashboard = () => {
                           </div>
                         </div>
                       </td>
-                      <td className="px-lg py-4 whitespace-nowrap">
+                      <td className="hidden px-lg py-4 whitespace-nowrap lg:table-cell">
                         <span
                           className={`rounded-full border px-3 py-1 text-[12px] font-bold ${
                             tx.type === "Income"
@@ -720,14 +599,14 @@ const Dashboard = () => {
                           {tx.type}
                         </span>
                       </td>
-                      <td className="px-lg py-4 text-body-sm font-bold text-on-surface-variant">
+                      <td className="hidden px-lg py-4 lg:table-cell text-body-sm font-bold text-on-surface-variant">
                         {tx.wallet_type}
                       </td>
-                      <td className="px-lg py-4 text-body-sm text-on-surface-variant">
+                      <td className="hidden px-lg py-4 lg:table-cell text-body-sm text-on-surface-variant">
                         {formatDate(tx.dateoftrans)}
                       </td>
                       <td
-                        className={`px-lg py-4 text-right font-bold ${
+                        className={`px-lg py-4 text-right font-bold whitespace-nowrap max-lg:text-sm ${
                           tx.type === "Income"
                             ? "text-emerald-600"
                             : tx.type === "Transfer"
@@ -751,6 +630,3 @@ const Dashboard = () => {
 };
 
 export default Dashboard;
-
-
-

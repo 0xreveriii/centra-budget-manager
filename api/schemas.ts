@@ -25,6 +25,7 @@ export const createTransactionSchema = z
     wallet: z.string().trim().min(1).max(100).optional(),
     wallet_id: z.coerce.number().int().positive().optional(),
     category: z.string().trim().max(100).optional(),
+    occurred_at: z.iso.datetime().optional(),
     amount: positiveAmount,
   })
   .refine((data) => Boolean(data.description || data.title), {
@@ -115,6 +116,7 @@ export const deleteGoalSchema = z.object({
 });
 
 export const chatMessageSchema = z.object({
+  planner: z.boolean().optional(),
   message: z.string().trim().min(1, 'Message is required').max(4000, 'Message is too long'),
 });
 

@@ -1,4 +1,7 @@
-import { useMemo, useState } from "react";
+import { TransactionCalendar } from "@/components/TransactionCalendar";
+import { dateKey } from "@/lib/planner";
+import { walletHasTransaction } from "@/lib/wallet-activity";
+import { useEffect, useMemo, useState } from "react";
 import {
   useDeleteTransaction,
   useTransactions,
@@ -38,15 +41,15 @@ const ITEMS_PER_PAGE = 10;
 
 const Transactions = () => {
   const formatCurrency = useCurrencyFormatter();
-  const { data: transactions = [], isLoading: transactionsLoading } = useTransactions();
-  const { data: wallets = [], isLoading: walletsLoading } = useWallets();
+  const { data: transactions = [], isPending: transactionsLoading, isLoadingError } = useTransactions();
+  const { data: wallets = [], isPending: walletsLoading } = useWallets();
 
   const deleteTx = useDeleteTransaction();
 
   const search = useUiStore((s) => s.txSearch);
   const typeFilter = useUiStore((s) => s.txTypeFilter);
   const walletFilter = useUiStore((s) => s.txWalletFilter);
-  const page = useUiStore((s) => s.txPage);
+  const requestedPage = useUiStore((s) => s.txPage);
   const setSearch = useUiStore((s) => s.setTxSearch);
   const setTypeFilter = useUiStore((s) => s.setTxTypeFilter);
   const setWalletFilter = useUiStore((s) => s.setTxWalletFilter);
@@ -54,8 +57,21 @@ const Transactions = () => {
 
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
+  useEffect(() => {
+    if (!walletsLoading && !isLoadingError && walletFilter !== "All Wallets" &&
+        !wallets.some((wallet) => String(wallet.wallet_id) === walletFilter)) {
+      setWalletFilter("All Wallets");
+    }
+  }, [walletsLoading, isLoadingError, wallets, walletFilter, setWalletFilter]);
+
+  const [period, setPeriod] = useState("");
+  function choosePeriod(value: string) {
+    setPeriod(value);
+    setPage(1);
+  }
+
   // Filtering
-  const filtered = useMemo(() => {
+  const matching = useMemo(() => {
     return transactions.filter((tx) => {
       if (
         search &&
@@ -63,14 +79,21 @@ const Transactions = () => {
       )
         return false;
       if (typeFilter !== "All Types" && tx.type !== typeFilter) return false;
-      if (walletFilter !== "All Wallets" && tx.wallet_type !== walletFilter)
+      if (walletFilter !== "All Wallets" && !walletHasTransaction(tx, Number(walletFilter)))
         return false;
       return true;
     });
   }, [transactions, search, typeFilter, walletFilter]);
 
+  const filtered = period ? matching.filter(tx => dateKey(new Date(tx.dateoftrans)).startsWith(period)) : matching;
+
   // Pagination
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const page = Math.max(1, Math.min(totalPages, requestedPage));
+  useEffect(() => {
+    if (!transactionsLoading && !isLoadingError && requestedPage !== page) setPage(page);
+  }, [isLoadingError, page, requestedPage, setPage, transactionsLoading]);
+
   const paginated = filtered.slice(
     (page - 1) * ITEMS_PER_PAGE,
     page * ITEMS_PER_PAGE,
@@ -90,15 +113,24 @@ const Transactions = () => {
     return <PageSkeleton variant="transactions" label="Loading transactions" />;
   }
 
+  if (isLoadingError) return null; // The shared sync banner offers a retry.
+
   return (
     <div className="min-h-screen space-y-3 pb-20 animate-fade-in">
       {/* HEADER */}
-      <header className="flex justify-between items-center">
+      <header className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <h2 className="font-h1 text-h1 text-on-surface">Transactions</h2>
           <p className="font-body-sm text-body-sm text-on-surface-variant">
             Manage and monitor your financial activity across all accounts.
           </p>
+        </div>
+        <div className="inline-flex rounded-xl border border-outline-variant bg-surface-container-lowest p-1 text-sm font-semibold">
+          {["List", "Calendar"].map(mode => {
+            const active = (mode === "Calendar") === !!period;
+            return <button key={mode} aria-pressed={active} className={"rounded-lg px-4 py-2 " + (active ? "bg-primary text-on-primary" : "text-on-surface-variant")}
+              onClick={() => choosePeriod(mode === "List" ? "" : period || dateKey(new Date()).slice(0, 7))}>{mode}</button>;
+          })}
         </div>
       </header>
 
@@ -126,11 +158,13 @@ const Transactions = () => {
         <StyledSelect
           value={walletFilter}
           onChange={setWalletFilter}
-          options={[{ value: "All Wallets", label: "All Wallets" }, ...wallets.map((w) => ({ value: w.name, label: w.name }))]}
+          options={[{ value: "All Wallets", label: "All Wallets" }, ...wallets.map((w) => ({ value: String(w.wallet_id), label: w.name }))]}
           className="w-full min-w-0 h-11 md:h-10 rounded-xl bg-surface-container-low text-sm font-semibold text-on-surface shadow-none hover:bg-surface-container-lowest"
           aria-label="Wallet filter"
         />
       </section>
+
+      {period && <TransactionCalendar transactions={matching} selected={period} onSelect={choosePeriod} />}
 
       {/* DATA TABLE */}
       <section className="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm">
@@ -253,7 +287,7 @@ const Transactions = () => {
 
         {/* PAGINATION */}
         {totalPages > 1 && (
-          <div className="px-6 py-6 border-t border-outline-variant flex items-center justify-between">
+          <div className="p-4 border-t border-outline-variant flex flex-wrap gap-3 items-center justify-between">
             <p className="text-body-sm text-on-surface-variant font-medium">
               Showing{" "}
               <span className="text-on-surface font-bold">
@@ -274,10 +308,10 @@ const Transactions = () => {
               >
                 Previous
               </button>
-              <div className="flex gap-1">
+              <div className="hidden lg:flex gap-1">
                 {Array.from(
                   { length: Math.min(totalPages, 5) },
-                  (_, i) => i + 1,
+                  (_, i) => Math.max(1, Math.min(page - 2, totalPages - 4)) + i,
                 ).map((p) => (
                   <button
                     key={p}

@@ -3,7 +3,7 @@ import { requireAccount } from './auth-helper.js';
 import { chatMessageSchema } from './schemas.js';
 import { parseBody } from './validate.js';
 import { consumeRateLimit, envPositiveInteger, setRateLimitHeaders } from './rate-limit.js';
-import type { VercelRequest, VercelResponse } from './http-types.js';
+import type { VercelRequest, VercelResponse } from '../server/http-types.js';
 
 interface ChatHistoryRow {
   role: string;
@@ -738,6 +738,7 @@ async function attemptProviderResponse(
     const reader = fetchRes.body.getReader();
     const decoder = new TextDecoder('utf-8');
     let fullResponse = '';
+    let pending = '';
 
     while (true) {
       const { done, value } = await reader.read();
@@ -746,7 +747,9 @@ async function attemptProviderResponse(
       const chunkStr = decoder.decode(value, { stream: true });
       res.write(chunkStr);
 
-      const lines = chunkStr.split('\n');
+      pending += chunkStr;
+      const lines = pending.split('\n');
+      pending = lines.pop() ?? '';
       for (const line of lines) {
         if (line.startsWith('data: ') && line !== 'data: [DONE]') {
           try {
@@ -762,12 +765,16 @@ async function attemptProviderResponse(
       }
     }
 
+    // Clients refresh history as soon as this response closes.
+    if (fullResponse) {
+      try {
+        await storeChatMessage(accId, 'assistant', fullResponse);
+      } catch (error) {
+        console.error('Chat history save failed:', error);
+      }
+    }
     res.write('data: [DONE]\n\n');
     res.end();
-
-    if (fullResponse) {
-      await storeChatMessage(accId, 'assistant', fullResponse);
-    }
 
     latestProviderAvailability = 'online';
     return true;
@@ -926,7 +933,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const scopedResponse = buildScopedFinanceResponse(message, transactions);
-    const deterministicResponse = scopedResponse
+    const deterministicResponse = payload.planner ? null : scopedResponse
       || (wantsGoalAdvice(message) ? buildGoalAdviceResponse(message, goals, summarizeTransactions(transactions)) : null)
       || (wantsGoalsSummary(message) ? buildGoalsSummary(goals) : null)
       || (wantsWalletSummary(message) ? buildWalletSummary(wallets) + '\n\nRecent cash flow: ' + formatPhp(summarizeTransactions(transactions).income) + ' income, ' + formatPhp(summarizeTransactions(transactions).expense) + ' expenses, net ' + formatPhp(summarizeTransactions(transactions).net) + '.' : null)
@@ -958,6 +965,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const systemPrompt = {
         role: 'system' as const,
         content: `You are Kwarta AI, a strict financial assistant bot. You must ONLY answer questions related to finance, budgeting, money management, investments, economics, or the user's transaction data. If the user asks about anything else, politely decline and steer the conversation back to finance. Be helpful, concise, and friendly. Use Markdown formatting. Bold only the most important numbers, labels, warnings, and action items, and keep the rest of the answer readable with normal text.
+
+${payload.planner ? "The user is reviewing their monthly plan. Use the user's supplied budget figures and daily estimate to explain two specific next steps for the rest of the month. Do not subtract already reserved bills again. Distinguish recorded activity from future reminders." : ""}
 
 Here is the user's REAL-TIME wallet data (this is the AUTHORITATIVE source for balances):
 ${JSON.stringify(wallets.map((wallet) => ({
@@ -1027,5 +1036,3 @@ QUERY TYPE ROUTING - follow these rules strictly:
     }
   }
 }
-
-

@@ -41,7 +41,7 @@ export function TransferFundsModal() {
   const setOpen = useUiStore((s) => s.setTransferModalOpen);
   const defaultFromWalletId = useUiStore((s) => s.transferModalFromWalletId);
 
-  const { data: wallets = EMPTY_WALLETS } = useWallets();
+  const { data: wallets = EMPTY_WALLETS, isPending: loadingWallets, isLoadingError } = useWallets(open);
   const transferMutation = useTransferFunds();
   const activeWallets = useMemo(
     () =>
@@ -250,7 +250,7 @@ export function TransferFundsModal() {
             <FieldError id="transfer-to-wallet-error" message={fieldErrors.toWallet} />
           </div>
 
-          {activeWallets.length < 2 ? (
+          {loadingWallets ? <p role="status">Loading wallets…</p> : isLoadingError ? <p role="alert">Unable to load wallets.</p> : activeWallets.length < 2 ? (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-medium text-amber-800">
               You need at least two active wallets to transfer funds.
             </div>

@@ -7,7 +7,7 @@ import {
   privateRateLimitKey,
   setRateLimitHeaders,
 } from './rate-limit.js';
-import type { VercelRequest, VercelResponse } from './http-types.js';
+import type { VercelRequest, VercelResponse } from '../server/http-types.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.query.notFound === '1' || req.query.notFound === 'true') {

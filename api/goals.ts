@@ -6,7 +6,7 @@ import {
   updateGoalSchema,
 } from './schemas.js';
 import { parseBody } from './validate.js';
-import type { VercelRequest, VercelResponse } from './http-types.js';
+import type { VercelRequest, VercelResponse } from '../server/http-types.js';
 
 interface ColumnRow {
   column_name: string;

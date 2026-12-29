@@ -1,3 +1,4 @@
+import { walletHasTransaction } from "@/lib/wallet-activity";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { m, useReducedMotion } from "framer-motion";
@@ -69,14 +70,6 @@ function formatDate(date: string): string {
 
 function isWalletActive(wallet: Wallet) {
   return String(wallet.status || "ACTIVE").toUpperCase() === "ACTIVE";
-}
-
-function walletHasTransaction(transaction: Transaction, walletId: number) {
-  return (
-    transaction.wallet_id === walletId ||
-    transaction.transfer_from_wallet_id === walletId ||
-    transaction.transfer_to_wallet_id === walletId
-  );
 }
 
 function transactionAmountLabel(
@@ -323,11 +316,11 @@ const Wallets = () => {
     setTransferModalOpen(true);
   }
 
-  if (walletQuery.isLoading || transactionQuery.isLoading) {
+  if (walletQuery.isPending || transactionQuery.isPending) {
     return <PageSkeleton variant="wallets" label="Loading wallets" />;
   }
 
-  if (walletQuery.isError || transactionQuery.isError) {
+  if (walletQuery.isLoadingError || transactionQuery.isLoadingError) {
     return (
       <section className="mx-auto mt-20 max-w-[576px] rounded-2xl border border-rose-200 bg-surface-container-lowest p-8 text-center shadow-sm dark:border-rose-900">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-200">

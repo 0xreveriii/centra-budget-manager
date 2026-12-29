@@ -1,3 +1,6 @@
+import { KwartaInsights } from "@/components/PlanSummary";
+import { useQueryClient } from "@tanstack/react-query";
+import { publishBudgetSync, refreshBudget } from "@/lib/budget-sync";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -255,6 +258,7 @@ const KwartaAI = () => {
   const userInitials = getInitials(user?.username);
 
   const [inputValue, setInputValue] = useState("");
+  const [plannerDraft, setPlannerDraft] = useState(false);
   const [inputFocused, setInputFocused] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -265,7 +269,7 @@ const KwartaAI = () => {
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isTyping, setIsTyping] = useState(false);
-  const [historyHydrated, setHistoryHydrated] = useState(false);
+  const queryClient = useQueryClient();
   const [isBrowserOnline, setIsBrowserOnline] = useState(
     () => (typeof navigator !== "undefined" ? navigator.onLine : true),
   );
@@ -274,7 +278,7 @@ const KwartaAI = () => {
   });
 
   const { data: transactions = [], isLoading: transactionsLoading } = useTransactions();
-  const { data: history, isLoading: historyLoading } = useChatHistory();
+  const { data: history, isLoading: historyLoading } = useChatHistory(!isTyping);
   const clearChat = useClearChatHistory();
   const isLoading = transactionsLoading || historyLoading;
 
@@ -361,8 +365,8 @@ const KwartaAI = () => {
   }, [isBrowserOnline, user]);
 
   useEffect(() => {
-    if (historyLoading) return;
-    if (history && history.length > 0) {
+    if (historyLoading || !history) return;
+    if (history.length > 0) {
       setMessages(
         history.map((msg, index) => ({
           id: msg.created_at || `hist-${index}`,
@@ -370,18 +374,17 @@ const KwartaAI = () => {
           content: msg.content,
         })),
       );
-    } else if (!historyHydrated) {
+    } else {
       setMessages([
         {
           id: "welcome",
           sender: "ai",
           content:
-            "Good morning! I am Kwarta AI, your strict financial advisor. I have secure access to your live wallets and transactions. How can I assist you with your budget or investments today?",
+            "Open My monthly insights above to review your budget and upcoming bills, or ask me about a spending category.",
         },
       ]);
     }
-    setHistoryHydrated(true);
-  }, [history, historyLoading, historyHydrated]);
+  }, [history, historyLoading]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -419,6 +422,7 @@ const KwartaAI = () => {
 
     const userMsg = inputValue.trim();
     setInputValue("");
+    setPlannerDraft(false);
 
     const newUserMsgId = Date.now().toString();
     const newAiMsgId = (Date.now() + 1).toString();
@@ -440,7 +444,7 @@ const KwartaAI = () => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ message: userMsg }),
+        body: JSON.stringify({ message: userMsg, planner: plannerDraft }),
       });
 
       if (!res.ok) {
@@ -452,13 +456,15 @@ const KwartaAI = () => {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let aiText = "";
+      let pending = "";
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const chunkStr = decoder.decode(value, { stream: true });
-        const lines = chunkStr.split("\n");
+        pending += decoder.decode(value, { stream: true });
+        const lines = pending.split("\n");
+        pending = lines.pop() ?? "";
 
         for (const line of lines) {
           if (line.startsWith("data: ") && line !== "data: [DONE]") {
@@ -478,6 +484,10 @@ const KwartaAI = () => {
             }
           }
         }
+      }
+      if (user) {
+        publishBudgetSync(user.acc_id, "chatHistory");
+        await refreshBudget(queryClient, user.acc_id, "chatHistory");
       }
     } catch (error) {
       console.error(error);
@@ -578,7 +588,12 @@ const KwartaAI = () => {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto bg-surface-container-low/50 px-4 py-5 sm:px-6">
+          <KwartaInsights onAsk={message => {
+            setInputValue(previous => previous ? previous + "\n" + message : message);
+            setPlannerDraft(true);
+          }} />
+
+          <div className="min-h-0 flex-1 overflow-y-auto bg-surface-container-low/50 px-4 py-5 sm:px-6">
             <div className="space-y-4">
                 {messages.map((msg) => {
                   if (msg.sender === "ai") {
@@ -657,12 +672,22 @@ const KwartaAI = () => {
               >
                 <span className="material-symbols-outlined">attach_file</span>
               </button>
-              <input
-                className="w-full rounded-xl border border-outline-variant bg-surface-container-low py-4 pr-28 pl-12 font-body-sm text-on-surface focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
+              <textarea
+                aria-label="Message Kwarta"
+                rows={plannerDraft ? 4 : 1}
+                onKeyDown={event => {
+                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    void handleSendMessage();
+                  }
+                }}
+                className="w-full resize-none rounded-xl border border-outline-variant bg-surface-container-low py-4 pr-16 pl-12 font-body-sm text-on-surface focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
                 placeholder="Ask about your budget, savings goals, or spending trends..."
-                type="text"
                 value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
+                onChange={e => {
+                  setInputValue(e.target.value);
+                  if (!e.target.value.trim()) setPlannerDraft(false);
+                }}
                 onFocus={() => setInputFocused(true)}
                 onBlur={() => setInputFocused(false)}
                 disabled={isTyping}
@@ -726,6 +751,3 @@ const KwartaAI = () => {
 };
 
 export default KwartaAI;
-
-
-

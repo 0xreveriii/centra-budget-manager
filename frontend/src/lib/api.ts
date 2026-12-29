@@ -1,3 +1,4 @@
+import type { Plan, PlannerAction } from "./planner";
 // ── API Service Layer ──
 // Thin fetch wrapper that attaches the Neon Auth JWT to every request.
 
@@ -108,6 +109,7 @@ export async function createTransaction(data: {
   wallet_type: string;
   wallet_id?: number;
   category?: string;
+  occurred_at?: string;
   amount: number;
 }): Promise<Transaction> {
   return request<Transaction>("/transactions", {
@@ -148,6 +150,19 @@ export interface Wallet {
   status: string;
   created_at: string;
   calculated_balance: string;
+}
+
+export interface BudgetSnapshot {
+  wallets: Wallet[];
+  transactions: Transaction[];
+}
+
+export async function fetchBudgetSnapshot(signal: AbortSignal): Promise<BudgetSnapshot> {
+  const snapshot = await request<BudgetSnapshot>("/wallets?include=transactions", { signal, cache: "no-store" });
+  if (!Array.isArray(snapshot.wallets) || !Array.isArray(snapshot.transactions)) {
+    throw new Error("Incomplete budget data");
+  }
+  return snapshot;
 }
 
 export async function fetchWallets(): Promise<Wallet[]> {
@@ -206,8 +221,8 @@ export interface Goal {
   history: Array<{ amount: string; note: string; created_at: string }> | null;
 }
 
-export async function fetchGoals(): Promise<Goal[]> {
-  const res = await request<{ goals: Goal[] }>("/goals");
+export async function fetchGoals(signal: AbortSignal): Promise<Goal[]> {
+  const res = await request<{ goals: Goal[] }>("/goals", { signal, cache: "no-store" });
   return res.goals;
 }
 
@@ -258,8 +273,8 @@ export interface ChatMessageData {
   created_at: string;
 }
 
-export async function fetchChatHistory(): Promise<ChatMessageData[]> {
-  const res = await request<{ data: ChatMessageData[] }>("/chat");
+export async function fetchChatHistory(signal: AbortSignal): Promise<ChatMessageData[]> {
+  const res = await request<{ data: ChatMessageData[] }>("/chat", { signal, cache: "no-store" });
   return res.data;
 }
 
@@ -272,4 +287,10 @@ export async function clearChatHistory(): Promise<{
   });
 }
 
+export function fetchPlan(signal: AbortSignal) {
+  return request<Plan>("/planner", { signal, cache: "no-store" });
+}
 
+export function savePlan(change: PlannerAction) {
+  return request<{ success: boolean }>("/planner", { method: "POST", body: JSON.stringify(change) });
+}

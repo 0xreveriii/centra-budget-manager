@@ -1,3 +1,5 @@
+import { dateKey, localDate } from "@/lib/planner";
+import { ReceiptScanner } from "./ReceiptScanner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   useCreateTransaction,
@@ -27,6 +29,7 @@ const TRANSACTION_CATEGORIES = {
     { key: "travel", label: "Travel", icon: "flight_takeoff", accent: "bg-sky-50 text-sky-600 border-sky-100" },
     { key: "shopping", label: "Shopping", icon: "shopping_bag", accent: "bg-purple-50 text-purple-600 border-purple-100" },
     { key: "bills", label: "Bills", icon: "receipt_long", accent: "bg-surface-container-low text-on-surface-variant border-outline-variant" },
+    { key: "other", label: "Other", icon: "more_horiz", accent: "bg-surface-container-low text-on-surface-variant border-outline-variant" },
     { key: "health", label: "Health", icon: "health_and_safety", accent: "bg-rose-50 text-rose-600 border-rose-100" },
   ],
   Income: [
@@ -75,7 +78,7 @@ export function AddTransactionModal() {
   const defaultWalletId = useUiStore((s) => s.addModalDefaultWalletId);
   const showCurrencySymbol = useUiStore((s) => s.showCurrencySymbol);
 
-  const { data: wallets = EMPTY_WALLETS } = useWallets();
+  const { data: wallets = EMPTY_WALLETS, isPending: loadingWallets, isLoadingError } = useWallets(open);
   const createTx = useCreateTransaction();
   const activeWallets = useMemo(
     () =>
@@ -94,6 +97,8 @@ export function AddTransactionModal() {
   });
   const [addError, setAddError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<AddTransactionFieldErrors>({});
+  const [date, setDate] = useState(() => dateKey(new Date()));
+  const [scanning, setScanning] = useState(false);
   const wasOpen = useRef(false);
 
   useEffect(() => {
@@ -103,6 +108,8 @@ export function AddTransactionModal() {
     }
     if (wasOpen.current) return;
     wasOpen.current = true;
+    setScanning(false);
+    setDate(dateKey(new Date()));
     const normalizedType = TYPE_OPTIONS.includes(defaultType as TxType)
       ? (defaultType as TxType)
       : "Expense";
@@ -130,6 +137,11 @@ export function AddTransactionModal() {
     e.preventDefault();
     setAddError("");
 
+    if (scanning) return;
+    if (!date || date > dateKey(new Date())) {
+      setAddError("Choose today or a past date.");
+      return;
+    }
     const nextFieldErrors: AddTransactionFieldErrors = {
       description: newTx.description.trim() ? "" : "Describe this transaction.",
       amount: validateTransactionAmount(newTx.amount),
@@ -166,6 +178,7 @@ export function AddTransactionModal() {
         wallet_id: wallet.wallet_id,
         category: newTx.category,
         amount: Number(newTx.amount),
+        occurred_at: date === dateKey(new Date()) ? undefined : localDate(date).toISOString(),
       });
       setOpen(false);
     } catch (err: unknown) {
@@ -210,6 +223,15 @@ export function AddTransactionModal() {
         </DialogHeader>
 
         <form onSubmit={handleAddTransaction} noValidate className="min-h-0 space-y-5 overflow-y-auto overscroll-contain p-6">
+          {open && newTx.type === "Expense" && (
+            <ReceiptScanner disabled={scanning || createTx.isPending} onBusy={setScanning}
+              onScan={({ date, description, category, amount }) => {
+                setNewTx(prev => ({ ...prev, description, amount, category }));
+                setDate(date || dateKey(new Date()));
+                setAddError("");
+                setFieldErrors({});
+              }} />
+          )}
           {addError && (
             <div className="flex items-center gap-2 rounded-2xl border border-error/20 bg-error-container/20 p-3 text-body-sm font-medium text-error">
               <span className="material-symbols-outlined text-[18px]">
@@ -248,6 +270,10 @@ export function AddTransactionModal() {
             <FieldError id="tx-description-error" message={fieldErrors.description} />
           </div>
 
+          <div className="space-y-2">
+            <Label htmlFor="tx-date">Transaction date</Label>
+            <Input id="tx-date" type="date" max={dateKey(new Date())} value={date} onChange={e => setDate(e.target.value)} required />
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="tx-type" className="font-bold text-on-surface-variant">
@@ -255,6 +281,7 @@ export function AddTransactionModal() {
               </Label>
               <StyledSelect
                 id="tx-type"
+                disabled={scanning}
                 value={newTx.type}
                 onChange={(value) => handleTypeChange(value as TxType)}
                 options={TYPE_OPTIONS.map((option) => ({ value: option, label: option }))}
@@ -360,7 +387,7 @@ export function AddTransactionModal() {
               )}
             />
             <FieldError id="tx-wallet-error" message={fieldErrors.wallet} />
-            {activeWallets.length === 0 ? (
+            {loadingWallets ? <p role="status">Loading wallets…</p> : isLoadingError ? <p role="alert">Unable to load wallets.</p> : activeWallets.length === 0 ? (
               <p className="text-xs font-medium text-error">
                 Create or restore an active wallet before recording a transaction.
               </p>
@@ -378,7 +405,7 @@ export function AddTransactionModal() {
             </Button>
             <Button
               type="submit"
-              disabled={createTx.isPending || activeWallets.length === 0}
+              disabled={scanning || createTx.isPending || activeWallets.length === 0}
               className="flex-1 rounded-xl"
             >
               {createTx.isPending ? "Saving..." : "Save Transaction"}
@@ -389,4 +416,3 @@ export function AddTransactionModal() {
     </Dialog>
   );
 }
-

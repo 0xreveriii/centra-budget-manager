@@ -4,14 +4,14 @@ import { useUiStore } from "@/stores/ui-store";
 import { AddTransactionModal } from "./AddTransactionModal";
 import { TransferFundsModal } from "./TransferFundsModal";
 import { Plus, X } from "lucide-react";
-import { useGoals } from "@/hooks/use-budget-data";
+import { BudgetRealtimeSync } from "./BudgetRealtimeSync";
 
 interface LayoutProps {
   children: React.ReactNode;
 }
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
-  useGoals();
+
   const isFabOpen = useUiStore((s) => s.fabOpen);
   const isSidebarCollapsed = useUiStore((s) => s.sidebarCollapsed);
   const setMobileSidebarOpen = useUiStore((s) => s.setMobileSidebarOpen);
@@ -36,13 +36,13 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   };
 
   return (
-    <div className={`app-shell min-h-screen w-full bg-background transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${isSidebarCollapsed ? "md:pl-[80px]" : "md:pl-[300px]"}`}>
+    <div className={`app-shell min-h-screen w-full bg-background transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] ${isSidebarCollapsed ? "md:pl-[56px]" : "md:pl-[244px]"}`}>
       <Sidebar />
       <div className="min-h-screen flex flex-col bg-background">
         {/* Mobile Header */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-outline-variant bg-surface-container-lowest p-4 md:hidden">
           <button 
-            onClick={() => setMobileSidebarOpen(true)}
+            aria-label="Open navigation" onClick={() => { setFabOpen(false); setMobileSidebarOpen(true); }}
             className="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-full flex items-center justify-center cursor-pointer"
           >
             <span className="material-symbols-outlined">menu</span>
@@ -53,13 +53,14 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           <div className="w-10"></div> {/* Spacer for center alignment */}
         </header>
         
-        <main className="flex-1 pt-6 pb-12 px-4 md:pt-10 md:px-12 max-w-[1400px] w-full mx-auto">
+        <main className="flex-1 pt-6 pb-28 px-4 md:pt-8 md:px-6 lg:px-9 max-w-[1400px] w-full mx-auto">
+          <BudgetRealtimeSync />
           {children}
         </main>
       </div>
 
       {/* Contextual FAB for Transaction */}
-      <div className="fixed bottom-8 right-8 z-[100]">
+      <div className="fixed bottom-5 right-5 z-40 md:bottom-8 md:right-8">
         {/* Animated Menu (Expanding Upwards) */}
         <div
           className={`absolute bottom-full right-0 mb-3 flex flex-col gap-2 transition-all duration-300 origin-bottom ${isFabOpen ? "opacity-100 translate-y-0 scale-100 visible" : "opacity-0 translate-y-4 scale-90 invisible"}`}
@@ -103,7 +104,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           aria-label={isFabOpen ? "Close quick actions" : "Open quick actions"}
           aria-expanded={isFabOpen}
           data-custom-interaction
-          className={`group flex h-16 w-16 cursor-pointer items-center justify-center rounded-2xl bg-[#003527] text-white shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 ${isFabOpen ? "ring-4 ring-primary/20" : ""}`}
+          className={`group flex h-14 w-14 cursor-pointer items-center justify-center rounded-2xl bg-[#003527] text-white shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 ${isFabOpen ? "ring-4 ring-primary/20" : ""}`}
         >
           {isFabOpen ? (
             <X className="h-7 w-7" strokeWidth={2} aria-hidden="true" />

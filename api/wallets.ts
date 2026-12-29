@@ -1,3 +1,4 @@
+import { accountTransactions, ensureTransactionsSchemaCached } from './transactions.js';
 import { neon } from '@neondatabase/serverless';
 import { requireAccount } from './auth-helper.js';
 import {
@@ -6,7 +7,7 @@ import {
   updateWalletSchema,
 } from './schemas.js';
 import { parseBody } from './validate.js';
-import type { VercelRequest, VercelResponse } from './http-types.js';
+import type { VercelRequest, VercelResponse } from '../server/http-types.js';
 
 interface RegClassRow {
   reg: string | null;
@@ -87,7 +88,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await ensureWalletSchemasCached();
 
     if (req.method === 'GET') {
-      const rows = await sql`
+      const includeTransactions = req.query?.include === 'transactions';
+      if (includeTransactions) await ensureTransactionsSchemaCached();
+      const balanceQuery = sql`
         SELECT
           w.wallet_id,
           w.name,
@@ -123,7 +126,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         GROUP BY w.wallet_id
         ORDER BY w.created_at ASC
       `;
-      return res.status(200).json({ wallets: rows });
+      res.setHeader('Cache-Control', 'private, no-store');
+      if (includeTransactions) {
+        // Both reads see the same committed transfers, even during concurrent writes.
+        const [wallets, transactions] = await sql.transaction(
+          [balanceQuery, accountTransactions(sql, account.acc_id)],
+          { isolationLevel: 'RepeatableRead', readOnly: true },
+        );
+        return res.status(200).json({ wallets, transactions });
+      }
+      return res.status(200).json({ wallets: await balanceQuery });
     }
 
     if (req.method === 'POST') {

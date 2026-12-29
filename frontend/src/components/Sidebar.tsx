@@ -13,16 +13,18 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/dashboard", icon: "dashboard", label: "Dashboard" },
   { to: "/transactions", icon: "receipt_long", label: "Transactions" },
   { to: "/wallets", icon: "account_balance_wallet", label: "Wallets" },
+  { to: "/planner", icon: "calendar_month", label: "Planner" },
   { to: "/goals", icon: "target", label: "Goals" },
   { to: "/kwarta-ai", icon: "auto_awesome", label: "Kwarta AI" },
 ];
 
 const Sidebar = () => {
   const { logout, user } = useAuth();
-  const isCollapsed = useUiStore((s) => s.sidebarCollapsed);
+  const desktopCollapsed = useUiStore((s) => s.sidebarCollapsed);
   const theme = useUiStore((s) => s.theme);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const mobileSidebarOpen = useUiStore((s) => s.mobileSidebarOpen);
+  const isCollapsed = desktopCollapsed && !mobileSidebarOpen;
   const setMobileSidebarOpen = useUiStore((s) => s.setMobileSidebarOpen);
 
   const [btnHover, setBtnHover] = useState(false);
@@ -40,11 +42,11 @@ const Sidebar = () => {
 
   // Nav item class — trims width to icon size in collapsed state to fix right-side spacing
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `relative flex items-center h-10 rounded-2xl cursor-pointer transition-all duration-300 ${
+    `relative flex items-center h-11 rounded-xl cursor-pointer transition-all duration-300 ${
       isCollapsed ? "w-10" : "w-full"
     } ${
       isActive
-        ? "bg-surface-container-lowest shadow-sm text-primary font-semibold"
+        ? "bg-[#064e3b] shadow-sm text-white font-semibold dark:bg-emerald-900"
         : "text-on-surface-variant hover:bg-surface-container-high font-medium"
     }`;
 
@@ -65,12 +67,12 @@ const Sidebar = () => {
         className={`
           group/sidebar
           fixed left-0 top-0 h-[100dvh]
-          bg-surface-container-low border-r border-outline-variant
+          bg-surface-container-lowest border-r border-outline-variant
           flex flex-col z-[70]
           overflow-hidden
           transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)]
-          ${mobileSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
-          ${isCollapsed ? "w-[300px] md:w-[56px] cursor-col-resize" : "w-[300px]"}
+          ${mobileSidebarOpen ? "translate-x-0" : "invisible -translate-x-full md:visible md:translate-x-0"}
+          ${isCollapsed ? "w-[280px] md:w-[56px] cursor-col-resize" : "w-[280px] md:w-[244px]"}
         `}
         style={{ fontFamily: "'Inter', sans-serif" }}
       >
@@ -86,7 +88,8 @@ const Sidebar = () => {
             onMouseEnter={() => setBtnHover(true)}
             onMouseLeave={() => setBtnHover(false)}
             className={`flex items-center gap-1 ${isCollapsed ? "cursor-pointer" : "pointer-events-none"}`}
-            aria-hidden={isCollapsed}
+            disabled={!isCollapsed}
+            aria-label={isCollapsed ? "Expand sidebar" : "Centra"}
           >
             <div className="relative flex h-7 w-7 shrink-0 translate-x-1 items-center justify-center overflow-hidden">
               <img
@@ -120,7 +123,7 @@ const Sidebar = () => {
           {!isCollapsed && (
             <button
               onClick={toggleSidebar}
-              title="Collapse sidebar"
+              aria-label="Collapse sidebar" title="Collapse sidebar"
               className="hidden md:flex w-10 h-10 shrink-0 items-center justify-center rounded-full
                          text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer ml-auto"
             >
@@ -131,7 +134,7 @@ const Sidebar = () => {
           {/* Mobile close button — aligned on the right */}
           <button
             onClick={() => setMobileSidebarOpen(false)}
-            className="md:hidden w-10 h-10 shrink-0 flex items-center justify-center rounded-full
+            aria-label="Close navigation" className="md:hidden w-10 h-10 shrink-0 flex items-center justify-center rounded-full
                        text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer ml-auto"
           >
             <span className="material-symbols-outlined text-[22px]">close</span>
@@ -145,13 +148,13 @@ const Sidebar = () => {
             Each item: [fixed 40px icon zone] [label that fades].
             The aside's overflow:hidden clips the label as it narrows.
         ──────────────────────────────────────────────────────── */}
-        <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 py-1 space-y-0.5">
+        <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 py-4 space-y-1">
           {NAV_ITEMS.map(({ to, icon, label }) => (
             <NavLink
               key={to}
               to={to}
               className={navLinkClass}
-              title={isCollapsed ? label : undefined}
+              aria-label={label} title={isCollapsed ? label : undefined}
               onClick={() => setMobileSidebarOpen(false)}
             >
               {/* Icon zone — w-10 h-10, always at x=8 (px-2 on nav).
@@ -221,7 +224,7 @@ const Sidebar = () => {
             Name/email/caret fade away when collapsed.
         ──────────────────────────────────────────────────────── */}
         <div className="px-2 pb-4 shrink-0">
-          <div
+          <NavLink to="/settings" aria-label="Account settings" onClick={() => setMobileSidebarOpen(false)}
             className={`flex items-center h-12 rounded-2xl hover:bg-surface-container-high
                        cursor-pointer transition-all duration-300 ${
                          isCollapsed ? "w-10" : "w-full"
@@ -251,10 +254,10 @@ const Sidebar = () => {
                 </p>
               </div>
               <span className="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0 mr-1">
-                unfold_more
+                chevron_right
               </span>
             </div>
-          </div>
+          </NavLink>
         </div>
 
       </aside>

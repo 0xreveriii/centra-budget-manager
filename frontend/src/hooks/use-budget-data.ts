@@ -1,13 +1,14 @@
+import { selectTransactions } from "@/lib/wallet-activity";
 import {
   useMutation,
   useQuery,
   useQueryClient,
-  type QueryClient,
 } from "@tanstack/react-query";
 import { useAuth } from "../context/AuthContext";
 import {
   budgetQueryKeys,
   publishBudgetSync,
+  refreshBudget,
   type BudgetSyncTopic,
 } from "@/lib/budget-sync";
 import {
@@ -21,8 +22,10 @@ import {
   createGoal,
   updateGoal,
   deleteGoal,
-  fetchTransactions,
-  fetchWallets,
+  fetchBudgetSnapshot,
+  fetchPlan,
+  savePlan,
+  type BudgetSnapshot,
   transferFunds,
   updateWallet,
   type Transaction,
@@ -32,234 +35,106 @@ import {
 
 export { budgetQueryKeys } from "@/lib/budget-sync";
 
-async function synchronizeBudgetQueries(
-  queryClient: QueryClient,
-  topics: BudgetSyncTopic[],
-) {
-  publishBudgetSync(topics);
-  await Promise.all(
-    topics.map((topic) =>
-      queryClient.invalidateQueries({ queryKey: budgetQueryKeys[topic] }),
-    ),
-  );
-}
-
-function useBudgetQueryIdentity(enabled = true) {
+function useBudgetSnapshot<T>(select: (data: BudgetSnapshot) => T, enabled = true) {
   const { user, isAuthenticated, isLoading } = useAuth();
-  return {
-    accountId: user?.acc_id ?? "anonymous",
-    enabled: enabled && isAuthenticated && !isLoading,
-  };
+  return useQuery({
+    queryKey: [...budgetQueryKeys.snapshot, user?.acc_id],
+    queryFn: ({ signal }) => fetchBudgetSnapshot(signal),
+    enabled: enabled && !!user && isAuthenticated && !isLoading,
+    select,
+    refetchOnMount: true,
+  });
 }
 
-export function useWallets() {
-  const identity = useBudgetQueryIdentity();
-  return useQuery({
-    queryKey: [...budgetQueryKeys.wallets, identity.accountId],
-    queryFn: fetchWallets,
-    enabled: identity.enabled,
-  });
+const selectWallets = (snapshot: BudgetSnapshot) => snapshot.wallets;
+
+export function useWallets(enabled = true) {
+  return useBudgetSnapshot(selectWallets, enabled);
 }
 
 export function useTransactions() {
-  const identity = useBudgetQueryIdentity();
-  return useQuery({
-    queryKey: [...budgetQueryKeys.transactions, identity.accountId],
-    queryFn: fetchTransactions,
-    enabled: identity.enabled,
-  });
+  return useBudgetSnapshot(selectTransactions);
 }
 
 export function useGoals() {
-  const identity = useBudgetQueryIdentity();
+  const { user } = useAuth();
   return useQuery({
-    queryKey: [...budgetQueryKeys.goals, identity.accountId],
-    queryFn: fetchGoals,
-    enabled: identity.enabled,
-    staleTime: 60_000,
+    queryKey: [...budgetQueryKeys.goals, user?.acc_id],
+    queryFn: ({ signal }) => fetchGoals(signal),
+    enabled: !!user,
+    staleTime: 30_000,
     gcTime: 30 * 60_000,
-    refetchOnWindowFocus: false,
   });
 }
 
 export function useChatHistory(enabled = true) {
-  const identity = useBudgetQueryIdentity(enabled);
+  const { user } = useAuth();
   return useQuery({
-    queryKey: [...budgetQueryKeys.chatHistory, identity.accountId],
-    queryFn: fetchChatHistory,
-    enabled: identity.enabled,
+    queryKey: [...budgetQueryKeys.chatHistory, user?.acc_id],
+    queryFn: ({ signal }) => fetchChatHistory(signal),
+    enabled: enabled && !!user,
   });
 }
 
-export function useCreateTransaction() {
-  const queryClient = useQueryClient();
+// Scope refreshes to the account that submitted the mutation. Never patch other
+// accounts or apply a transfer to only one half of the wallet/transaction view.
+function useBudgetMutation<TData, TVariables = void>(
+  mutationFn: (variables: TVariables) => Promise<TData>,
+  topic: BudgetSyncTopic,
+) {
+  const client = useQueryClient();
+  const { user } = useAuth();
   return useMutation({
-    mutationFn: createTransaction,
-    onSuccess: async (transaction) => {
-      queryClient.setQueriesData<Transaction[]>(
-        { queryKey: budgetQueryKeys.transactions },
-        (current) =>
-          current
-            ? [
-                transaction,
-                ...current.filter(
-                  (item) => item.trans_id !== transaction.trans_id,
-                ),
-              ]
-            : current,
-      );
-      await synchronizeBudgetQueries(queryClient, ["transactions", "wallets"]);
+    mutationFn,
+    onMutate: () => user?.acc_id,
+    onSuccess: async (_result, _variables, accountId) => {
+      if (accountId == null) return;
+      publishBudgetSync(accountId, topic);
+      await refreshBudget(client, accountId, topic);
     },
   });
 }
 
-export function useDeleteTransaction() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: deleteTransaction,
-    onSuccess: async (transaction) => {
-      if (transaction) {
-        queryClient.setQueriesData<Transaction[]>(
-          { queryKey: budgetQueryKeys.transactions },
-          (current) =>
-            current?.filter(
-              (item) => item.trans_id !== transaction.trans_id,
-            ),
-        );
-      }
-      await synchronizeBudgetQueries(queryClient, ["transactions", "wallets"]);
-    },
-  });
-}
-
-export function useCreateWallet() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: createWallet,
-    onSuccess: async ({ wallet }) => {
-      queryClient.setQueriesData<Wallet[]>(
-        { queryKey: budgetQueryKeys.wallets },
-        (current) =>
-          current
-            ? [
-                ...current,
-                {
-                  ...wallet,
-                  calculated_balance:
-                    wallet.calculated_balance ?? wallet.initial_balance,
-                },
-              ]
-            : current,
-      );
-      await synchronizeBudgetQueries(queryClient, ["wallets"]);
-    },
-  });
-}
-
-export function useUpdateWallet() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: updateWallet,
-    onSuccess: async () => {
-      await synchronizeBudgetQueries(queryClient, ["wallets", "transactions"]);
-    },
-  });
-}
-
-export function useDeleteWallet() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: deleteWallet,
-    onSuccess: async (_, walletId) => {
-      queryClient.setQueriesData<Wallet[]>(
-        { queryKey: budgetQueryKeys.wallets },
-        (current) =>
-          current?.filter((wallet) => wallet.wallet_id !== walletId),
-      );
-      await synchronizeBudgetQueries(queryClient, ["wallets", "transactions"]);
-    },
-  });
-}
-
-export function useTransferFunds() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: transferFunds,
-    onSuccess: async ({ row }) => {
-      queryClient.setQueriesData<Transaction[]>(
-        { queryKey: budgetQueryKeys.transactions },
-        (current) =>
-          current
-            ? [
-                row,
-                ...current.filter((item) => item.trans_id !== row.trans_id),
-              ]
-            : current,
-      );
-      await synchronizeBudgetQueries(queryClient, ["wallets", "transactions"]);
-    },
-  });
-}
-
-export function useClearChatHistory() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: clearChatHistory,
-    onSuccess: async () => {
-      queryClient.setQueriesData(
-        { queryKey: budgetQueryKeys.chatHistory },
-        () => [],
-      );
-      await synchronizeBudgetQueries(queryClient, ["chatHistory"]);
-    },
-  });
-}
-
-export function useCreateGoal() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: createGoal,
-    onSuccess: ({ goal }) => {
-      queryClient.setQueriesData<Goal[]>(
-        { queryKey: budgetQueryKeys.goals },
-        (current) => (current ? [goal, ...current.filter((item) => item.goal_id !== goal.goal_id)] : [goal]),
-      );
-      publishBudgetSync(["goals"]);
-    },
-  });
-}
-
-export function useUpdateGoal() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: updateGoal,
-    onSuccess: ({ goal }) => {
-      queryClient.setQueriesData<Goal[]>(
-        { queryKey: budgetQueryKeys.goals },
-        (current) =>
-          current?.map((item) =>
-            item.goal_id === goal.goal_id
-              ? { ...item, ...goal, history: goal.history ?? item.history }
-              : item,
-          ),
-      );
-      publishBudgetSync(["goals"]);
-    },
-  });
-}
-
-export function useDeleteGoal() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: deleteGoal,
-    onSuccess: (_, goalId) => {
-      queryClient.setQueriesData<Goal[]>(
-        { queryKey: budgetQueryKeys.goals },
-        (current) => current?.filter((goal) => goal.goal_id !== goalId),
-      );
-      publishBudgetSync(["goals"]);
-    },
-  });
-}
+export const useCreateTransaction = () => useBudgetMutation(createTransaction, "snapshot");
+export const useDeleteTransaction = () => useBudgetMutation(deleteTransaction, "snapshot");
+export const useCreateWallet = () => useBudgetMutation(createWallet, "snapshot");
+export const useUpdateWallet = () => useBudgetMutation(updateWallet, "snapshot");
+export const useDeleteWallet = () => useBudgetMutation(deleteWallet, "snapshot");
+export const useTransferFunds = () => useBudgetMutation(transferFunds, "snapshot");
+export const useClearChatHistory = () => useBudgetMutation(clearChatHistory, "chatHistory");
+export const useCreateGoal = () => useBudgetMutation(createGoal, "goals");
+export const useUpdateGoal = () => useBudgetMutation(updateGoal, "goals");
+export const useDeleteGoal = () => useBudgetMutation(deleteGoal, "goals");
 
 export type { Transaction, Wallet, Goal };
+
+export function usePlan() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: [...budgetQueryKeys.plan, user?.acc_id],
+    queryFn: ({ signal }) => fetchPlan(signal),
+    enabled: !!user,
+    refetchOnMount: true,
+  });
+}
+
+export function useSavePlan() {
+  const client = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: savePlan,
+    onMutate: () => user?.acc_id,
+    onSuccess: async (_, change, owner) => {
+      if (owner == null) return;
+      const topics: BudgetSyncTopic[] = ["plan"];
+      if (change.action === "advance" && change.walletId) topics.push("snapshot");
+      await Promise.all(topics.map(topic => {
+        publishBudgetSync(owner, topic);
+        return refreshBudget(client, owner, topic);
+      }));
+    },
+    onError: (_, __, owner) => {
+      if (owner != null) void refreshBudget(client, owner, "plan");
+    },
+  });
+}

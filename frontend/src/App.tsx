@@ -6,16 +6,10 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { useUiStore } from "@/stores/ui-store";
 import Layout from "./components/Layout";
-import Dashboard from "./pages/Dashboard";
-import Settings from "./pages/Settings";
-import Transactions from "./pages/Transactions";
-import Wallets from "./pages/Wallets";
-import SavingsGoals from "./pages/SavingsGoals";
-import KwartaAI from "./pages/KwartaAI";
 import LandingPage from "./pages/LandingPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
@@ -23,6 +17,14 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import { PrivacyPage, TermsPage } from "./pages/LegalPage";
 import { PageSkeleton, type PageSkeletonVariant } from "@/components/PageSkeleton";
+
+const Planner = lazy(() => import("./pages/Planner"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Wallets = lazy(() => import("./pages/Wallets"));
+const Transactions = lazy(() => import("./pages/Transactions"));
+const SavingsGoals = lazy(() => import("./pages/SavingsGoals"));
+const KwartaAI = lazy(() => import("./pages/KwartaAI"));
 
 function getProtectedSkeletonVariant(pathname: string): PageSkeletonVariant {
   if (pathname.startsWith("/transactions")) return "transactions";
@@ -46,7 +48,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/" replace />;
   }
 
-  return <>{children}</>;
+  return (
+    <Suspense fallback={<PageSkeleton variant={getProtectedSkeletonVariant(location.pathname)} />}>
+      {children}
+    </Suspense>
+  );
 }
 
 function ResetTokenRedirect() {
@@ -111,6 +117,7 @@ function AppRoutes() {
                 <Routes>
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/settings" element={<Settings />} />
+                  <Route path="/planner" element={<Planner />} />
                   <Route path="/transactions" element={<Transactions />} />
                   <Route path="/wallets" element={<Wallets />} />
                   <Route path="/goals" element={<SavingsGoals />} />

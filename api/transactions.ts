@@ -7,7 +7,7 @@ import {
   updateTransactionSchema,
 } from './schemas.js';
 import { parseBody } from './validate.js';
-import type { VercelRequest, VercelResponse } from './http-types.js';
+import type { VercelRequest, VercelResponse } from '../server/http-types.js';
 
 interface ColumnRow {
   column_name: string;
@@ -166,7 +166,7 @@ function normalizeType(value: unknown): string {
   return t;
 }
 
-async function ensureTransactionsSchemaCached(): Promise<void> {
+export async function ensureTransactionsSchemaCached(): Promise<void> {
   const now = Date.now();
   if (now - txSchemaValidatedAt < SCHEMA_CACHE_TTL_MS) return;
 
@@ -189,6 +189,15 @@ async function ensureTransactionsSchemaCached(): Promise<void> {
   }
 }
 
+export function accountTransactions(db: typeof sql, accountId: number) {
+  return db`
+    SELECT trans_id, description, type, wallet_type, wallet_id, category, transfer_from_wallet_id, transfer_to_wallet_id, amount, account_id, dateoftrans
+    FROM transactions
+    WHERE account_id = ${accountId}
+    ORDER BY dateoftrans DESC, trans_id DESC
+  `;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { method } = req;
 
@@ -199,12 +208,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     await ensureTransactionsSchemaCached();
 
     if (method === 'GET') {
-      const rows = await sql`
-        SELECT trans_id, description, type, wallet_type, wallet_id, category, transfer_from_wallet_id, transfer_to_wallet_id, amount, account_id, dateoftrans
-        FROM transactions
-        WHERE account_id = ${account.acc_id}
-        ORDER BY dateoftrans DESC
-      `;
+      const rows = await accountTransactions(sql, account.acc_id);
       return res.status(200).json(rows);
 
     } else if (method === 'POST') {
@@ -356,7 +360,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       walletId = wallet.wallet_id;
       walletType = wallet.name;
 
-      const now = new Date();
+      const now = postBody.occurred_at ? new Date(postBody.occurred_at) : new Date();
+      if (now.getTime() > Date.now() + 60000) {
+        return res.status(400).json({ error: 'Choose today or a past date.' });
+      }
 
       const inserted = await sql`
         INSERT INTO transactions (description, type, wallet_type, wallet_id, category, transfer_from_wallet_id, transfer_to_wallet_id, amount, account_id, dateoftrans)
