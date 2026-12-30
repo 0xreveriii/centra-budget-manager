@@ -513,7 +513,7 @@ const KwartaAI = () => {
   return (
     <>
       <div className="animate-fade-in pb-10">
-        <div className="flex h-[calc(100dvh-8rem)] min-h-[640px] flex-col overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm">
+        <div className="flex h-[calc(100dvh-8rem)] min-h-[480px] flex-col overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm">
           <div className="flex items-center justify-between border-b border-outline-variant/40 bg-surface-container-low px-4 py-3">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center">
@@ -664,7 +664,7 @@ const KwartaAI = () => {
             <div ref={chatEndRef} />
           </div>
 
-          <form onSubmit={handleSendMessage} className="border-t border-outline-variant/40 bg-surface-container-lowest p-4 sm:p-5">
+          <form onSubmit={handleSendMessage} className="border-t border-outline-variant/40 bg-surface-container-lowest p-3 sm:p-4">
             <div className={`relative flex items-center transition-shadow duration-200 ${inputFocused ? "rounded-xl shadow-lg shadow-emerald-900/5" : ""}`}>
               <button
                 type="button"
@@ -681,7 +681,7 @@ const KwartaAI = () => {
                     void handleSendMessage();
                   }
                 }}
-                className="w-full resize-none rounded-xl border border-outline-variant bg-surface-container-low py-4 pr-16 pl-12 font-body-sm text-on-surface focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full resize-none rounded-xl border border-outline-variant bg-surface-container-low py-3 pr-16 pl-12 font-body-sm text-on-surface focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary"
                 placeholder="Ask about your budget, savings goals, or spending trends..."
                 value={inputValue}
                 onChange={e => {
