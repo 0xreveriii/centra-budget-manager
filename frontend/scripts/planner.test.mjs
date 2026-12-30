@@ -56,3 +56,12 @@ test("receipt parsing prefers amount due over tax, subtotal, cash and change", (
   assert.equal(parseReceipt("Taxi\nFare 90.00").amount, "");
   assert.equal(parseReceipt("No clue").category, "other");
 });
+
+test("money moved to a goal affects the allowance without using a category budget", () => {
+  const deposit = { ...tx, amount: "80.00", category: "savings", type: "Transfer", savings_goal_id: 7 };
+  const funded = [{ status: "ACTIVE", calculated_balance: "920.01" }];
+  const result = monthlyPlan(plan, [tx, deposit], funded, "2024-02-27");
+  assert.equal(result.available, 92001);
+  assert.equal(result.daily, 10667);
+  assert.deepEqual(budgetProgress(plan, [tx, deposit], "2024-02"), budgetProgress(plan, [tx], "2024-02"));
+});
