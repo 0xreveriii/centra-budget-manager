@@ -3,10 +3,6 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { VercelRequest, VercelResponse } from '../server/http-types.js';
 import { ensureAccountsSchema } from './schema.js';
 
-export interface AccountContext {
-  acc_id: number;
-}
-
 export interface AccountProfile {
   acc_id: number;
   username: string;
@@ -17,6 +13,8 @@ export interface AccountProfile {
   avatar_url: string | null;
   createdat: string;
 }
+
+type AccountContext = Pick<AccountProfile, 'acc_id'>;
 
 interface AccountRow extends AccountProfile {
   neon_auth_id: string | null;
@@ -149,7 +147,7 @@ async function resolveNeonAuthIdentity(payload: NeonJwtPayload): Promise<{ neonA
   return { neonAuthId, email, name };
 }
 
-export async function resolveLocalAccount(payload: NeonJwtPayload): Promise<AccountProfile | null> {
+async function resolveLocalAccount(payload: NeonJwtPayload): Promise<AccountProfile | null> {
   const identity = await resolveNeonAuthIdentity(payload);
   if (!identity) {
     return null;
@@ -204,25 +202,8 @@ export async function requireAccount(
   req: VercelRequest,
   res: VercelResponse
 ): Promise<AccountContext | null> {
-  const token = getBearerToken(req);
-  if (!token) {
-    res.status(401).json({ error: 'Unauthorized' });
-    return null;
-  }
-
-  const payload = await verifyNeonToken(token);
-  if (!payload) {
-    res.status(401).json({ error: 'Unauthorized' });
-    return null;
-  }
-
-  const profile = await resolveLocalAccount(payload);
-  if (!profile) {
-    res.status(401).json({ error: 'Unauthorized' });
-    return null;
-  }
-
-  return { acc_id: profile.acc_id };
+  const profile = await requireAccountProfile(req, res);
+  return profile ? { acc_id: profile.acc_id } : null;
 }
 
 export async function requireAccountProfile(
@@ -230,21 +211,10 @@ export async function requireAccountProfile(
   res: VercelResponse
 ): Promise<AccountProfile | null> {
   const token = getBearerToken(req);
-  if (!token) {
-    res.status(401).json({ error: 'Unauthorized' });
-    return null;
-  }
-
-  const payload = await verifyNeonToken(token);
-  if (!payload) {
-    res.status(401).json({ error: 'Unauthorized' });
-    return null;
-  }
-
-  const profile = await resolveLocalAccount(payload);
+  const payload = token ? await verifyNeonToken(token) : null;
+  const profile = payload ? await resolveLocalAccount(payload) : null;
   if (!profile) {
     res.status(401).json({ error: 'Unauthorized' });
-    return null;
   }
 
   return profile;

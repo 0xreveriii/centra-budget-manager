@@ -1,20 +1,8 @@
 import { neon } from '@neondatabase/serverless';
-import { ensureAccountsSchema } from './schema.js';
-import { requireAccount, requireAccountProfile } from './auth-helper.js';
+import { requireAccount, requireAccountProfile, type AccountProfile } from './auth-helper.js';
 import { accountDeleteSchema, accountUpdateSchema } from './schemas.js';
 import { parseBody } from './validate.js';
 import type { VercelRequest, VercelResponse } from '../server/http-types.js';
-
-interface AccountRow {
-  acc_id: number;
-  username: string;
-  email: string;
-  pnumber: string | null;
-  bio: string | null;
-  avatar_seed: string | null;
-  avatar_url: string | null;
-  createdat: string;
-}
 
 const sql = neon(process.env.DATABASE_URL!);
 
@@ -22,8 +10,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { method } = req;
 
   try {
-    await ensureAccountsSchema();
-
     if (method === 'GET') {
       const profile = await requireAccountProfile(req, res);
       if (!profile) return;
@@ -61,7 +47,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             avatar_url = ${finalUrl === undefined ? sql`avatar_url` : finalUrl}
         WHERE acc_id = ${account.acc_id}
         RETURNING acc_id, username, email, pnumber, bio, avatar_seed, avatar_url, createdat
-      ` as AccountRow[];
+      ` as AccountProfile[];
 
       if (updated.length === 0) {
         return res.status(404).json({ error: 'Account not found' });

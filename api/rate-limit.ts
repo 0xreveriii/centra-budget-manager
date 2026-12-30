@@ -7,7 +7,7 @@ interface RateLimitRow {
   reset_at: string;
 }
 
-export interface RateLimitResult {
+interface RateLimitResult {
   allowed: boolean;
   limit: number;
   remaining: number;
