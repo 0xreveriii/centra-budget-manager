@@ -53,6 +53,7 @@ async function request<T>(
 // ──────────────────────────────────────────────
 
 export interface UserProfile {
+  displayName?: string;
   acc_id: number;
   username: string;
   email: string;

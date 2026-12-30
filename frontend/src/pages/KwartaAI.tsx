@@ -255,7 +255,7 @@ function ChatVisualization({
 
 const KwartaAI = () => {
   const { user } = useAuth();
-  const userInitials = getInitials(user?.username);
+  const userInitials = getInitials(user?.displayName || user?.username);
 
   const [inputValue, setInputValue] = useState("");
   const [plannerDraft, setPlannerDraft] = useState(false);

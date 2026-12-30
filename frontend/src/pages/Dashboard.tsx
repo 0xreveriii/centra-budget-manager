@@ -197,7 +197,7 @@ const Dashboard = () => {
   const transactions = transactionQuery.data ?? EMPTY_TRANSACTIONS;
   const [selectedWalletId, setSelectedWalletId] = useState<string>("all");
   const [selectedDateRange, setSelectedDateRange] = useState<DateRangeOption>("Month");
-  const displayName = formatDisplayName(user?.username);
+  const displayName = formatDisplayName(user?.displayName || user?.username);
 
   const selectedWallet = useMemo(() => {
     if (selectedWalletId === "all") return null;

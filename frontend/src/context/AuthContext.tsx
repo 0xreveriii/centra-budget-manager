@@ -8,6 +8,7 @@ import {
 import {
   authClient,
   getAccessToken,
+  sessionDisplayName,
   clearPersistedSession,
   resetAuthSession,
   checkAuthAttemptAllowed,
@@ -43,7 +44,8 @@ export function useAuth() {
 
 async function syncLocalProfile(): Promise<UserProfile | null> {
   if (!(await getAccessToken())) return null;
-  return fetchCurrentUser();
+  const profile = await fetchCurrentUser();
+  return { ...profile, displayName: sessionDisplayName(profile.email) };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

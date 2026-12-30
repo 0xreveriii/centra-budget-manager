@@ -12,6 +12,14 @@ export const authClient = createAuthClient(authUrl || "http://localhost");
 
 let inMemoryAccessToken: string | null = null;
 
+let sessionUser: { email: string; name: string } | null = null;
+
+export function sessionDisplayName(email: string) {
+  return sessionUser?.email.toLowerCase() === email.toLowerCase()
+    ? sessionUser.name?.trim() || undefined
+    : undefined;
+}
+
 interface AccessTokenOptions {
   forceRefresh?: boolean;
 }
@@ -54,6 +62,7 @@ export async function getAccessToken(
     }
 
     if (token) {
+      sessionUser = sessionResult.data?.user ?? null;
       inMemoryAccessToken = token;
       return token;
     }
@@ -67,6 +76,7 @@ export async function getAccessToken(
 }
 
 export function clearPersistedSession(): void {
+  sessionUser = null;
   inMemoryAccessToken = null;
 }
 
