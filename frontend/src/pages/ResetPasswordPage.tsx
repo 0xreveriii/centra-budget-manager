@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { CircleAlert, CircleCheck, Eye, EyeOff } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import FieldError from "../components/FieldError";
 import AuthPageShell from "../components/AuthPageShell";
@@ -97,14 +97,14 @@ export default function ResetPasswordPage() {
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         {error && (
           <div role="alert" className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+            <CircleAlert aria-hidden size={18} />
             {error}
           </div>
         )}
 
         {successMessage && (
           <div role="status" className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+            <CircleCheck aria-hidden size={18} />
             {successMessage}
           </div>
         )}

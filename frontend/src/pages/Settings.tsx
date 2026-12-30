@@ -1,3 +1,4 @@
+import { Database, Download, ExternalLink, Palette, Scale } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useUiStore } from "@/stores/ui-store";
@@ -102,9 +103,7 @@ const Settings = () => {
       {/* Appearance Section */}
       <section className="mb-5">
         <div className="mb-2 flex items-center gap-2">
-          <span className="material-symbols-outlined text-secondary text-[18px]">
-            palette
-          </span>
+          <Palette aria-hidden size={18} className="text-secondary" />
           <h3 className="font-label-caps text-label-caps text-outline uppercase tracking-widest">
             Appearance
           </h3>
@@ -202,9 +201,7 @@ const Settings = () => {
       {/* Data Management Section */}
       <section className="mb-5">
         <div className="mb-2 flex items-center gap-2">
-          <span className="material-symbols-outlined text-secondary text-[18px]">
-            database
-          </span>
+          <Database aria-hidden size={18} className="text-secondary" />
           <h3 className="font-label-caps text-label-caps text-outline uppercase tracking-widest">
             Data Management
           </h3>
@@ -225,12 +222,7 @@ const Settings = () => {
               disabled={isExporting}
               className="flex shrink-0 items-center gap-2 rounded-lg bg-secondary px-3 py-1.5 text-xs font-semibold pointer-coarse:min-h-11 text-on-secondary dark:text-white shadow-sm transition-colors hover:bg-primary hover:text-on-primary active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <span
-                className="material-symbols-outlined"
-                style={{ fontSize: "16px" }}
-              >
-                download
-              </span>
+              <Download aria-hidden size={16} />
               {isExporting ? "Preparing..." : "Download CSV"}
             </button>
           </div>
@@ -245,9 +237,7 @@ const Settings = () => {
       {/* Legal Section */}
       <section className="mb-5">
         <div className="mb-2 flex items-center gap-2">
-          <span className="material-symbols-outlined text-secondary text-[18px]">
-            gavel
-          </span>
+          <Scale aria-hidden size={18} className="text-secondary" />
           <h3 className="font-label-caps text-label-caps text-outline uppercase tracking-widest">
             Legal
           </h3>
@@ -259,12 +249,7 @@ const Settings = () => {
             </p>
             <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-bold text-primary hover:text-primary-container group">
               View Policy
-              <span
-                className="material-symbols-outlined group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
-                style={{ fontSize: "16px" }}
-              >
-                open_in_new
-              </span>
+              <ExternalLink aria-hidden size={16} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </Link>
           </div>
           <div className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low group/row">
@@ -273,12 +258,7 @@ const Settings = () => {
             </p>
             <Link to="/terms" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-bold text-primary hover:text-primary-container group">
               View Terms
-              <span
-                className="material-symbols-outlined group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"
-                style={{ fontSize: "16px" }}
-              >
-                open_in_new
-              </span>
+              <ExternalLink aria-hidden size={16} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </Link>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Mail } from "lucide-react";
+import { CircleAlert, Mail } from "lucide-react";
 import AuthPageShell from "../components/AuthPageShell";
 import FieldError from "../components/FieldError";
 import { requestPasswordReset } from "../lib/auth-client";
@@ -71,14 +71,14 @@ export default function ForgotPasswordPage() {
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
         {error && (
           <div className="flex items-center gap-2 p-3 bg-error-container/20 border border-error/20 rounded-lg text-error text-body-sm font-medium">
-            <span className="material-symbols-outlined text-[18px]">error</span>
+            <CircleAlert aria-hidden size={18} />
             {error}
           </div>
         )}
 
         {successMessage && (
           <div className="flex items-center gap-2 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-700 text-body-sm font-medium">
-            <span className="material-symbols-outlined text-[18px]">mail</span>
+            <Mail aria-hidden size={18} />
             {successMessage}
           </div>
         )}

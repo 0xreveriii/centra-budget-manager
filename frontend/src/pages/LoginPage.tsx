@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { CircleAlert, Eye, EyeOff } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import AuthPageShell from "../components/AuthPageShell";
@@ -77,7 +77,7 @@ export default function LoginPage() {
     >
       {error && (
         <div role="alert" className="mb-5 flex gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700">
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+          <CircleAlert aria-hidden size={18} />
           <span>{error}</span>
         </div>
       )}
