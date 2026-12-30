@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { QueryClient, QueryObserver, onlineManager } from "@tanstack/react-query";
 import { budgetQueryKeys, refreshBudget, subscribeToBudgetSync, publishBudgetSync } from "../src/lib/budget-sync.ts";
-import { groupWalletActivity, selectTransactions, walletHasTransaction } from "../src/lib/wallet-activity.ts";
+import { isWalletActive, groupWalletActivity, selectTransactions, walletHasTransaction } from "../src/lib/wallet-activity.ts";
 
 const queryKey = [...budgetQueryKeys.snapshot, 1];
 
@@ -132,4 +132,14 @@ test("an offline invalidation refreshes the active snapshot on reconnect", async
     client.unmount();
     client.clear();
   }
+});
+
+test("goal deposits reduce one active wallet without duplicating its activity", () => {
+  const saved = { type: "Transfer", category: "savings", savings_goal_id: 81, wallet_id: 3,
+    transfer_from_wallet_id: 3, transfer_to_wallet_id: null, amount: "25.75" };
+  const activity = groupWalletActivity([saved]);
+  assert.equal(activity.size, 1);
+  assert.deepEqual(activity.get(3), { transactions: [saved], in: 0, out: 25.75 });
+  assert.equal(isWalletActive({ status: "active" }), true);
+  assert.equal(isWalletActive({ status: "ARCHIVED" }), false);
 });
