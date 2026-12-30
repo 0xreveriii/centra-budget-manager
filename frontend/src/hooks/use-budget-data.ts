@@ -50,8 +50,8 @@ export function useWallets(enabled = true) {
   return useBudgetSnapshot(selectWallets, enabled);
 }
 
-export function useTransactions() {
-  return useBudgetSnapshot(selectTransactions);
+export function useTransactions(enabled = true) {
+  return useBudgetSnapshot(selectTransactions, enabled);
 }
 
 function goalOptions(accountId: number | undefined) {
@@ -94,16 +94,24 @@ export function useChatHistory(enabled = true) {
 function useBudgetMutation<TData, TVariables = void>(
   mutationFn: (variables: TVariables) => Promise<TData>,
   topic: BudgetSyncTopic,
+  movesSavings?: (variables: TVariables) => boolean,
 ) {
   const client = useQueryClient();
   const { user } = useAuth();
   return useMutation({
     mutationFn,
     onMutate: () => user?.acc_id,
-    onSuccess: async (_result, _variables, accountId) => {
+    onSuccess: async (_, variables, accountId) => {
       if (accountId == null) return;
-      publishBudgetSync(accountId, topic);
-      await refreshBudget(client, accountId, topic);
+      const topics: BudgetSyncTopic[] = movesSavings?.(variables) ? [topic, "snapshot"] : [topic];
+      await Promise.all(topics.map(key => {
+        publishBudgetSync(accountId, key);
+        return refreshBudget(client, accountId, key);
+      }));
+    },
+    onError: async (_, variables, accountId) => {
+      if (accountId == null || !movesSavings?.(variables)) return;
+      await Promise.all([refreshBudget(client, accountId, topic), refreshBudget(client, accountId, "snapshot")]);
     },
   });
 }
@@ -116,8 +124,8 @@ export const useDeleteWallet = () => useBudgetMutation(deleteWallet, "snapshot")
 export const useTransferFunds = () => useBudgetMutation(transferFunds, "snapshot");
 export const useClearChatHistory = () => useBudgetMutation(clearChatHistory, "chatHistory");
 export const useCreateGoal = () => useBudgetMutation(createGoal, "goals");
-export const useUpdateGoal = () => useBudgetMutation(updateGoal, "goals");
-export const useDeleteGoal = () => useBudgetMutation(deleteGoal, "goals");
+export const useUpdateGoal = () => useBudgetMutation(updateGoal, "goals", change => change.add_amount != null);
+export const useDeleteGoal = () => useBudgetMutation(deleteGoal, "goals", () => true);
 
 export type { Transaction, Wallet };
 

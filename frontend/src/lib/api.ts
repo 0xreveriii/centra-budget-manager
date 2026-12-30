@@ -91,6 +91,7 @@ export interface Transaction {
   category: string | null;
   transfer_from_wallet_id: number | null;
   transfer_to_wallet_id: number | null;
+  savings_goal_id?: number | null;
   amount: string; // comes as string from NUMERIC
   account_id: number;
   dateoftrans: string;
@@ -235,6 +236,8 @@ export async function createGoal(data: {
 export async function updateGoal(data: {
   goal_id: number;
   add_amount?: number;
+  wallet_id?: number;
+  expected_amount?: number;
   note?: string;
   title?: string;
   target_amount?: number;
