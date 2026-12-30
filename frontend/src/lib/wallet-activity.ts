@@ -1,5 +1,9 @@
 import type { BudgetSnapshot, Transaction } from "./api";
 
+export function isWalletActive(wallet: { status: string }) {
+  return wallet.status?.toUpperCase() === "ACTIVE";
+}
+
 export function walletHasTransaction(transaction: Transaction, walletId: number) {
   return transaction.wallet_id === walletId ||
     transaction.transfer_from_wallet_id === walletId ||

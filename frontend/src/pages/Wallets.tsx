@@ -1,6 +1,6 @@
 import { TransactionIcon } from "@/components/TransactionIcon";
 import { RemovalDialog } from "@/components/RemovalDialog";
-import { groupWalletActivity } from "@/lib/wallet-activity";
+import { groupWalletActivity, isWalletActive } from "@/lib/wallet-activity";
 import { useMemo, useState } from "react";
 import { Archive, ArrowDownLeft, ArrowRightLeft, ArrowUpRight, ChevronRight, Ellipsis, Eye, EyeOff, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import {
@@ -60,10 +60,6 @@ function formatDate(date: string): string {
     day: "numeric",
     year: "numeric",
   });
-}
-
-function isWalletActive(wallet: Wallet) {
-  return String(wallet.status || "ACTIVE").toUpperCase() === "ACTIVE";
 }
 
 function transactionAmountLabel(

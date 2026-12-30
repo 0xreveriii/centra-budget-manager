@@ -1,6 +1,6 @@
 import { TransactionIcon } from "@/components/TransactionIcon";
 import { PlanSummary } from "@/components/PlanSummary";
-import { walletHasTransaction } from "@/lib/wallet-activity";
+import { isWalletActive, walletHasTransaction } from "@/lib/wallet-activity";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, RefreshCw, WalletCards, ArrowDownLeft, ArrowUpRight, PiggyBank } from "lucide-react";
 import { DATE_RANGE_OPTIONS, getDateRangeBounds, type DateRangeOption } from "@/lib/dashboard-period";
@@ -205,7 +205,7 @@ const Dashboard = () => {
   }, [selectedWalletId, wallets]);
 
   const visibleWallets = useMemo(() => {
-    return selectedWallet ? [selectedWallet] : wallets;
+    return selectedWallet ? [selectedWallet] : wallets.filter(isWalletActive);
   }, [selectedWallet, wallets]);
 
   const [offset, setOffset] = useState(0);
@@ -291,7 +291,7 @@ const Dashboard = () => {
     }
   }, [selectedWalletId, wallets]);
 
-  const selectedWalletLabel = selectedWallet ? selectedWallet.name : "All wallets";
+  const selectedWalletLabel = selectedWallet ? selectedWallet.name : "Active wallets";
   const priorLabel = periodLabel(selectedDateRange, previous);
   const metrics = [
     { label: "Current balance", Icon: WalletCards, amount: totalBalance, detail: selectedWalletLabel, color: "text-emerald-200" },
@@ -345,7 +345,7 @@ const Dashboard = () => {
             <StyledSelect
               value={selectedWalletId}
               onChange={setSelectedWalletId}
-              options={[{ value: "all", label: "All Wallets" }, ...wallets.map((wallet) => ({ value: String(wallet.wallet_id), label: wallet.name }))]}
+              options={[{ value: "all", label: "All Wallets" }, ...wallets.map((wallet) => ({ value: String(wallet.wallet_id), label: wallet.name + (isWalletActive(wallet) ? "" : " (archived)") }))]}
               className="h-11 md:pointer-fine:h-9 rounded-xl bg-surface-container-low pl-9 pr-2 text-sm font-semibold text-on-surface shadow-none hover:bg-surface-container-lowest"
               aria-label="Wallet filter"
             />
