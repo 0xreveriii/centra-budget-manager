@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import GoalCard from "../components/GoalCard";
 import { BalanceAmount } from "@/components/FinanceSummary";
 import { Plus } from "lucide-react";
@@ -96,27 +96,27 @@ const SavingsGoals: React.FC = () => {
 
   const selectedGoal = goals.find((goal) => goal.goal_id === selectedGoalId) ?? null;
 
-  // ── Analytics ──
-  const totalSavings      = goals.reduce((s, g) => s + Number(g.current_amount), 0);
-  const totalTarget       = goals.reduce((s, g) => s + Number(g.target_amount), 0);
-  const totalRemaining    = Math.max(0, totalTarget - totalSavings);
-  const momentumPct       = totalTarget > 0 ? (totalSavings / totalTarget) * 100 : 0;
-  const completedGoals    = goals.filter(g => Number(g.current_amount) >= Number(g.target_amount)).length;
-  const activeGoals       = goals.length - completedGoals;
-
-  // Nearest deadline with remaining amount
-  const upcomingGoal = [...goals]
-    .filter(g => g.deadline && Number(g.current_amount) < Number(g.target_amount))
-    .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())[0];
-
-  // Monthly needed across all goals with deadlines
-  const totalMonthlyNeeded = goals.reduce((sum, g) => {
-    if (!g.deadline) return sum;
-    const months = getMonthsRemaining(g.deadline);
-    if (months === 0) return sum;
-    const rem = Math.max(0, Number(g.target_amount) - Number(g.current_amount));
-    return sum + Math.ceil(rem / months);
-  }, 0);
+  const { totalSavings, totalTarget, completedGoals, upcomingGoal, totalMonthlyNeeded } = useMemo(() => {
+    let totalSavings = 0, totalTarget = 0, completedGoals = 0, totalMonthlyNeeded = 0;
+    let upcomingGoal: typeof goals[number] | undefined;
+    for (const goal of goals) {
+      const saved = Number(goal.current_amount);
+      const target = Number(goal.target_amount);
+      totalSavings += saved;
+      totalTarget += target;
+      if (saved >= target) {
+        completedGoals++;
+      } else if (goal.deadline) {
+        if (!upcomingGoal?.deadline || goal.deadline < upcomingGoal.deadline) upcomingGoal = goal;
+        const months = getMonthsRemaining(goal.deadline);
+        if (months > 0) totalMonthlyNeeded += Math.ceil((target - saved) / months);
+      }
+    }
+    return { totalSavings, totalTarget, completedGoals, upcomingGoal, totalMonthlyNeeded };
+  }, [goals]);
+  const totalRemaining = Math.max(0, totalTarget - totalSavings);
+  const momentumPct = totalTarget > 0 ? (totalSavings / totalTarget) * 100 : 0;
+  const activeGoals = goals.length - completedGoals;
 
   const visibleGoals = goals.filter((goal) => {
     const isCompleted = Number(goal.current_amount) >= Number(goal.target_amount);
