@@ -11,6 +11,7 @@ export function TransactionCalendar({ transactions, selected, onSelect }: {
   const today = dateKey(new Date());
   const [month, setMonth] = useState((selected || today).slice(0, 7));
   const first = localDate(month);
+  const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
   const anchor = new Date(first);
   anchor.setDate(1 - first.getDay());
   const totals = useMemo(() => {
@@ -34,15 +35,15 @@ export function TransactionCalendar({ transactions, selected, onSelect }: {
   const selectedTotals = totals.get(selected);
   return (
     <section className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-3 text-on-surface sm:p-5">
-      <header className="flex flex-wrap items-center gap-2">
+      <header className="flex flex-wrap items-center gap-0.5 sm:gap-2">
         <button aria-label="Previous month" className="p-2" onClick={() => changeMonth(shiftMonth(month, -1))}><ChevronLeft size={18} /></button>
-        <strong className="min-w-32 text-center">{first.toLocaleDateString("en-PH", { month: "long", year: "numeric" })}</strong>
+        <strong className="min-w-28 text-center text-sm sm:min-w-32 sm:text-base">{first.toLocaleDateString("en-PH", { month: "long", year: "numeric" })}</strong>
         <button aria-label="Next month" className="p-2" onClick={() => changeMonth(shiftMonth(month, 1))}><ChevronRight size={18} /></button>
-        <button onClick={() => { setMonth(today.slice(0, 7)); onSelect(today); }} className="ml-auto rounded-xl bg-surface-container-low px-3 py-2 text-sm font-semibold text-primary">Today</button>
+        <button onClick={() => { setMonth(today.slice(0, 7)); onSelect(today); }} className="ml-auto rounded-xl bg-surface-container-low px-2 py-2 text-sm font-semibold text-primary">Today</button>
       </header>
       <div className="my-3 grid grid-cols-7 gap-1 text-center text-xs">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => <span className="py-2 font-semibold" key={d}>{d}</span>)}
-        {Array.from({ length: 42 }, (_, index) => {
+        {Array.from({ length: first.getDay() + daysInMonth }, (_, index) => {
           const date = new Date(anchor);
           date.setDate(anchor.getDate() + index);
           const key = dateKey(date);
@@ -52,7 +53,7 @@ export function TransactionCalendar({ transactions, selected, onSelect }: {
           return (
             <button key={key} aria-label={dayLabel(key) + ", " + (activity?.count ?? 0) + " transactions"} aria-pressed={key === selected}
               onClick={() => onSelect(key === selected ? month : key)}
-              className={"flex min-h-14 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border py-2 sm:min-h-20 " +
+              className={"flex min-h-11 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl border py-1 sm:min-h-16 " +
                 (key === selected ? "border-primary bg-primary text-on-primary" : key === today ? "border-primary text-primary" : "border-transparent bg-surface-container-low hover:border-primary")}>
               <span className="font-bold">{date.getDate()}</span>
               {activity && <>
