@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import GoalCard from "../components/GoalCard";
-import type { PriorityLevel } from "../components/GoalCard";
+import { BalanceAmount } from "@/components/FinanceSummary";
+import { Plus } from "lucide-react";
 import { useGoals, useCreateGoal, useUpdateGoal, useDeleteGoal } from "../hooks/use-budget-data";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -257,7 +258,7 @@ const SavingsGoals: React.FC = () => {
   };
 
   // Priority number → label
-  function priorityLabel(p: number): PriorityLevel {
+  function priorityLabel(p: number) {
     if (p >= 4) return "High";
     if (p <= 2) return "Low";
     return "Medium";
@@ -272,34 +273,12 @@ const SavingsGoals: React.FC = () => {
   }
 
   return (
-    <div className="flex min-h-full flex-col space-y-3 animate-fade-in">
+    <div className="flex min-h-full min-w-0 flex-col space-y-3 animate-fade-in">
 
       {/* ── Header ─────────────────────────────────────────────── */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="font-h1 text-h1 text-on-surface">Goals</h1>
         <div>
-          <h1 className="font-h1 text-h1 text-on-surface">Savings Goals</h1>
-          <p className="font-body-sm text-body-sm text-on-surface-variant">
-            Track your financial milestones and stay on target.
-          </p>
-          {upcomingGoal && upcomingSummary ? (
-            <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
-              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">notifications_active</span>
-              Upcoming: {upcomingGoal.title} · {upcomingSummary.daysLeft} days · Save {formatCurrency(upcomingSummary.monthlyNeeded)}/month
-            </p>
-          ) : null}
-        </div>
-
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-          <div className="w-full sm:w-[168px]">
-            <StyledSelect
-              id="goal-filter"
-              value={goalFilter}
-              onChange={(value) => setGoalFilter(value as GoalFilter)}
-              options={GOAL_FILTER_OPTIONS}
-              aria-label="Filter goals"
-            />
-          </div>
-
           <Dialog
             open={isAddOpen}
             onOpenChange={(open) => {
@@ -311,15 +290,22 @@ const SavingsGoals: React.FC = () => {
             }}
           >
           <DialogTrigger asChild>
-            <Button type="button" className="h-11 px-4">
-              <span className="material-symbols-outlined text-[18px]">add_circle</span>
-              New Goal
-            </Button>
+            <button type="button" onClick={() => {
+              setEditingGoalId(null);
+              setTitle("");
+              setTargetAmount("");
+              setCategory("Savings");
+              setPriority(3);
+              setDeadline("");
+              setGoalFieldErrors({});
+            }} className="flex min-h-9 items-center gap-1.5 rounded-[999px] bg-on-surface px-4 text-sm font-semibold text-surface-container-lowest hover:opacity-85 pointer-coarse:min-h-11">
+              <Plus size={16} /> New goal
+            </button>
           </DialogTrigger>
 
           {/* ── Add Goal Dialog ── */}
           <DialogContent
-            className="sm:max-w-[480px]"
+            className="max-h-[90dvh] w-[calc(100%-1.5rem)] overflow-y-auto p-5 sm:max-w-[480px]"
             onInteractOutside={(event) => event.preventDefault()}
           >
             <form onSubmit={handleAddGoal} noValidate>
@@ -332,7 +318,7 @@ const SavingsGoals: React.FC = () => {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="grid gap-5 py-5">
+              <div className="grid gap-3.5 py-4">
                 {/* Title */}
                 <div className="space-y-1.5">
                   <Label htmlFor="goal-title">Goal Title</Label>
@@ -457,7 +443,7 @@ const SavingsGoals: React.FC = () => {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setIsAddOpen(false)}
+                  onClick={() => { setIsAddOpen(false); setEditingGoalId(null); }}
                 >
                   Cancel
                 </Button>
@@ -475,52 +461,22 @@ const SavingsGoals: React.FC = () => {
         </div>
       </header>
 
-      {/* ── Summary Banner ─────────────────────────────────────── */}
-      <section className="grid min-w-0 grid-cols-2 gap-4 md:grid-cols-4">
-        {/* Total Saved */}
-        <div className="relative col-span-2 min-w-0 overflow-hidden rounded-2xl bg-primary p-4 text-on-primary shadow-md sm:p-5 md:col-span-1 dark:bg-[#006b52] dark:text-white">
-          <div className="pointer-events-none absolute -right-8 -bottom-8 h-32 w-32 rotate-[18deg] rounded-[1.75rem] border border-on-primary/15 bg-on-primary/10" aria-hidden="true" />
-          <div className="pointer-events-none absolute right-8 top-5 h-10 w-10 rotate-45 rounded-lg border border-on-primary/15" aria-hidden="true" />
-          <p className="text-[11px] font-bold uppercase tracking-widest opacity-80 mb-1">Total Saved</p>
-          <p className="break-all text-2xl font-bold leading-tight tabular-nums">{formatCurrency(totalSavings)}</p>
-          <p className="text-[11px] opacity-70 mt-1">{momentumPct.toFixed(1)}% of all targets</p>
-        </div>
-
-        {/* Monthly Needed */}
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="material-symbols-outlined text-amber-500 text-[20px]">calendar_month</span>
-            <p className="min-w-0 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant/70">Monthly Needed</p>
+      <section className="min-w-0 py-2 text-on-surface">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-sm text-on-surface-variant">Total saved</h2>
+            <BalanceAmount value={formatCurrency(totalSavings)} />
           </div>
-          <p className="max-w-full break-all text-[clamp(0.875rem,3.8vw,1.25rem)] font-bold leading-tight tracking-[-0.04em] text-on-surface tabular-nums">
-            {totalMonthlyNeeded > 0 ? formatCurrency(totalMonthlyNeeded) : "—"}
-          </p>
-          <p className="text-[11px] text-on-surface-variant/70 mt-1">Across all deadlines</p>
-        </div>
-
-        {/* Remaining */}
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="material-symbols-outlined text-rose-500 text-[20px]">savings</span>
-            <p className="min-w-0 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant/70">Still Needed</p>
+          <div className="w-40">
+            <StyledSelect id="goal-filter" value={goalFilter} onChange={value => setGoalFilter(value as GoalFilter)} options={GOAL_FILTER_OPTIONS} aria-label="Filter goals" />
           </div>
-          <p className="max-w-full break-all text-[clamp(0.875rem,3.8vw,1.25rem)] font-bold leading-tight tracking-[-0.04em] text-on-surface tabular-nums">{formatCurrency(totalRemaining)}</p>
-          <p className="text-[11px] text-on-surface-variant/70 mt-1">Until all goals met</p>
         </div>
-
-        {/* Goals count */}
-        <div className="min-w-0 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 sm:p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="material-symbols-outlined text-emerald-500 text-[20px]">task_alt</span>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant/70">Goals</p>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <p className="text-xl font-bold text-emerald-600">{completedGoals}</p>
-            <p className="text-xl font-bold text-on-surface-variant/45">/</p>
-            <p className="text-xl font-bold text-on-surface">{goals.length}</p>
-          </div>
-          <p className="text-[11px] text-on-surface-variant/70 mt-1">{activeGoals} active</p>
-        </div>
+        <details className="text-xs leading-6 text-on-surface-variant">
+          <summary className="w-fit cursor-pointer">{activeGoals} in progress · {completedGoals} completed</summary>
+          <p>{momentumPct.toFixed(1)}% of all targets · {formatCurrency(totalRemaining)} remaining</p>
+          {totalMonthlyNeeded > 0 && <p>{formatCurrency(totalMonthlyNeeded)} per month across upcoming deadlines</p>}
+          {upcomingGoal && upcomingSummary && <p className="[overflow-wrap:anywhere]">Next goal · {upcomingGoal.title} · {upcomingSummary.daysLeft} days · {formatCurrency(upcomingSummary.monthlyNeeded)}/month</p>}
+        </details>
       </section>
 
       {/* ── Goal Cards ─────────────────────────────────────────── */}
@@ -538,17 +494,15 @@ const SavingsGoals: React.FC = () => {
             <p className="mt-1 text-body-sm text-on-surface-variant">Switch the filter to see the other goals.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-3 text-on-surface">
             {visibleGoals.map(goal => (
               <GoalCard
                 key={goal.goal_id}
                 title={goal.title}
                 targetAmount={Number(goal.target_amount)}
                 currentAmount={Number(goal.current_amount)}
-                icon={CATEGORY_ICONS[goal.category || "Savings"] || "savings"}
-                priorityLevel={priorityLabel(goal.priority)}
+                category={goal.category || "Savings"}
                 deadline={goal.deadline}
-                createdAt={goal.created_at}
                 onContribute={() => openContribute(goal.goal_id)}
                 onView={() => openGoalView(goal.goal_id)}
               />
@@ -569,7 +523,7 @@ const SavingsGoals: React.FC = () => {
           const targetAmount = Number(selectedGoal.target_amount);
           const currentAmount = Number(selectedGoal.current_amount);
           const remaining = Math.max(0, targetAmount - currentAmount);
-          const progressPct = Math.min(Math.round((currentAmount / targetAmount) * 100), 100);
+          const progressPct = currentAmount >= targetAmount ? 100 : Math.min(99, Math.round((currentAmount / targetAmount) * 100));
           const priority = priorityLabel(selectedGoal.priority);
           const months = selectedGoal.deadline ? getMonthsRemaining(selectedGoal.deadline) : 0;
           const monthlyNeeded = selectedGoal.deadline && months > 0
@@ -578,7 +532,7 @@ const SavingsGoals: React.FC = () => {
 
           return (
             <DialogContent
-              className="max-w-[520px]"
+              className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-[480px] overflow-y-auto p-5"
               onPointerDownOutside={(event) => event.preventDefault()}
             >
               <DialogHeader className="text-left">
@@ -590,23 +544,19 @@ const SavingsGoals: React.FC = () => {
                       </span>
                     </div>
                     <div className="min-w-0">
-                      <DialogTitle className="truncate text-xl">{selectedGoal.title}</DialogTitle>
-                      <DialogDescription>Review this goal and manage its contributions.</DialogDescription>
+                      <DialogTitle className="text-lg [overflow-wrap:anywhere]">{selectedGoal.title}</DialogTitle>
+                      <DialogDescription>{priority} priority</DialogDescription>
                     </div>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-outline-variant bg-surface-container-low px-2.5 py-1 text-[11px] font-bold text-on-surface-variant">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
-                    {priority}
-                  </span>
                 </div>
               </DialogHeader>
 
-              <div className="mt-5 space-y-5">
+              <div className="space-y-3 [overflow-wrap:anywhere]">
                 <div className="rounded-2xl border border-outline-variant bg-surface-container-low p-4">
-                  <div className="flex items-end justify-between gap-4">
+                  <div className="flex flex-wrap items-end justify-between gap-2">
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-on-surface-variant/70">Saved</p>
-                      <p className="mt-1 text-2xl font-extrabold tabular-nums text-on-surface">{formatCurrency(currentAmount)}</p>
+                      <p className="mt-1 text-xl font-semibold tabular-nums text-on-surface">{formatCurrency(currentAmount)}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-on-surface-variant/70">Target</p>
@@ -619,35 +569,35 @@ const SavingsGoals: React.FC = () => {
                       style={{ width: `${progressPct}%` }}
                     />
                   </div>
-                  <div className="mt-2 flex justify-between text-xs font-medium text-on-surface-variant">
+                  <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs font-medium text-on-surface-variant">
                     <span>{progressPct}% complete</span>
                     <span>{formatCurrency(remaining)} left</span>
                   </div>
                 </div>
 
-                <dl className="grid grid-cols-2 divide-x divide-y divide-outline-variant/40 overflow-hidden rounded-2xl border border-outline-variant">
-                  <div className="p-4">
+                <dl className="grid grid-cols-2 gap-3 py-2">
+                  <div>
                     <dt className="text-[10px] font-bold uppercase tracking-[0.14em] text-on-surface-variant/70">Category</dt>
                     <dd className="mt-1 text-sm font-bold text-on-surface">{selectedGoal.category || "Savings"}</dd>
                   </div>
-                  <div className="p-4">
+                  <div>
                     <dt className="text-[10px] font-bold uppercase tracking-[0.14em] text-on-surface-variant/70">Target date</dt>
                     <dd className="mt-1 text-sm font-bold text-on-surface">
                       {selectedGoal.deadline ? new Date(selectedGoal.deadline).toLocaleDateString("en-PH", { month: "short", year: "numeric" }) : "Not set"}
                     </dd>
                   </div>
-                  <div className="p-4">
+                  <div>
                     <dt className="text-[10px] font-bold uppercase tracking-[0.14em] text-on-surface-variant/70">Monthly needed</dt>
                     <dd className="mt-1 text-sm font-bold text-on-surface">{monthlyNeeded !== null ? `${formatCurrency(monthlyNeeded)}/mo` : "Not set"}</dd>
                   </div>
-                  <div className="p-4">
+                  <div>
                     <dt className="text-[10px] font-bold uppercase tracking-[0.14em] text-on-surface-variant/70">Status</dt>
                     <dd className="mt-1 text-sm font-bold text-on-surface">{currentAmount >= targetAmount ? "Complete" : "In progress"}</dd>
                   </div>
                 </dl>
               </div>
 
-              <DialogFooter className="-mx-6 -mb-6 mt-6 grid grid-cols-2 gap-0 border-t border-outline-variant/40 sm:grid-cols-2">
+              <DialogFooter className="-mx-5 -mb-5 grid grid-cols-2 gap-0 border-t border-outline-variant/40 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => openEditGoal(selectedGoal.goal_id)}
@@ -680,13 +630,13 @@ const SavingsGoals: React.FC = () => {
         }}
       >
         <DialogContent
-          className="sm:max-w-[420px]"
+          className="max-h-[90dvh] w-[calc(100%-1.5rem)] overflow-y-auto p-5 sm:max-w-[420px]"
           onPointerDownOutside={(event) => event.preventDefault()}
         >
           <form onSubmit={handleContribute} noValidate>
             <DialogHeader>
-              <DialogTitle>Contribute to Goal</DialogTitle>
-              <DialogDescription>Add funds to accelerate your progress.</DialogDescription>
+              <DialogTitle>Add savings</DialogTitle>
+              <DialogDescription className="[overflow-wrap:anywhere]">{selectedGoal?.title} · This tracks your savings without moving wallet funds.</DialogDescription>
             </DialogHeader>
 
             <div className="grid gap-4 py-4">
@@ -734,7 +684,7 @@ const SavingsGoals: React.FC = () => {
                 Cancel
               </Button>
               <Button type="submit" disabled={updateGoalMut.isPending}>
-                {updateGoalMut.isPending ? "Adding…" : "Add Funds"}
+                {updateGoalMut.isPending ? "Adding…" : "Add savings"}
               </Button>
             </DialogFooter>
           </form>
