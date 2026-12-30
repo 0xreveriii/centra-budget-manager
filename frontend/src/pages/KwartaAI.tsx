@@ -1,3 +1,4 @@
+import { ArrowDown, EllipsisVertical, Paperclip, Send, Trash2 } from "lucide-react";
 import { KwartaInsights } from "@/components/PlanSummary";
 import { useQueryClient } from "@tanstack/react-query";
 import { publishBudgetSync, refreshBudget } from "@/lib/budget-sync";
@@ -559,7 +560,7 @@ const KwartaAI = () => {
                 title="More actions"
                 className="flex cursor-pointer items-center rounded-full p-2 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
               >
-                <span className="material-symbols-outlined">more_vert</span>
+                <EllipsisVertical aria-hidden size={20} />
               </button>
 
               {isMenuOpen ? (
@@ -572,7 +573,7 @@ const KwartaAI = () => {
                     }}
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-on-surface transition-colors hover:bg-rose-50 hover:text-rose-700"
                   >
-                    <span className="material-symbols-outlined text-[18px]">delete_sweep</span>
+                    <Trash2 aria-hidden size={18} />
                     Clear conversation
                   </button>
                   <button
@@ -580,7 +581,7 @@ const KwartaAI = () => {
                     onClick={handleJumpToLatest}
                     className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-on-surface transition-colors hover:bg-surface-container-high"
                   >
-                    <span className="material-symbols-outlined text-[18px]">south</span>
+                    <ArrowDown aria-hidden size={18} />
                     Jump to latest
                   </button>
                 </div>
@@ -670,7 +671,7 @@ const KwartaAI = () => {
                 type="button"
                 className="absolute left-4 cursor-pointer text-on-surface-variant transition-colors hover:text-primary"
               >
-                <span className="material-symbols-outlined">attach_file</span>
+                <Paperclip aria-hidden size={20} />
               </button>
               <textarea
                 aria-label="Message Kwarta"
@@ -699,7 +700,7 @@ const KwartaAI = () => {
                   aria-label="Send message"
                   className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-primary-container text-on-primary-container transition-all hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <span className="material-symbols-outlined text-sm">send</span>
+                  <Send aria-hidden size={15} />
                 </button>
               </div>
             </div>
