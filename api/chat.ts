@@ -1,3 +1,4 @@
+import { walletBalance } from '../server/wallet-balance.js';
 import { neon } from '@neondatabase/serverless';
 import { requireAccountProfile } from './auth-helper.js';
 import { chatMessageSchema } from './schemas.js';
@@ -818,27 +819,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           w.type,
           w.initial_balance,
           w.status,
-          (
-            w.initial_balance +
-            COALESCE(SUM(CASE
-              WHEN t.type = 'Income' AND t.wallet_id = w.wallet_id THEN t.amount
-              WHEN t.type = 'Transfer' AND t.transfer_to_wallet_id = w.wallet_id THEN t.amount
-              WHEN t.type = 'Transfer'
-                AND t.transfer_to_wallet_id IS NULL
-                AND t.wallet_id = w.wallet_id
-                AND (t.description ILIKE 'Transfer from%' OR t.description ILIKE 'Transfer In from%')
-              THEN t.amount
-              ELSE 0 END), 0) -
-            COALESCE(SUM(CASE
-              WHEN t.type = 'Expense' AND t.wallet_id = w.wallet_id THEN t.amount
-              WHEN t.type = 'Transfer' AND t.transfer_from_wallet_id = w.wallet_id THEN t.amount
-              WHEN t.type = 'Transfer'
-                AND t.transfer_from_wallet_id IS NULL
-                AND t.wallet_id = w.wallet_id
-                AND (t.description ILIKE 'Transfer to%' OR t.description ILIKE 'Transfer Out to%')
-              THEN t.amount
-              ELSE 0 END), 0)
-          ) AS current_balance
+          ${walletBalance(sql)} AS current_balance
         FROM wallets w
         LEFT JOIN transactions t
           ON t.account_id = w.account_id
