@@ -5,7 +5,7 @@ import { cents } from "@/lib/planner";
 import React, { useMemo, useState } from "react";
 import GoalCard from "../components/GoalCard";
 import { BalanceAmount } from "@/components/FinanceSummary";
-import { Plus } from "lucide-react";
+import { Car, CircleCheck, GraduationCap, House, Laptop, Lightbulb, ListFilter, PiggyBank, Plane, Plus, Shield, type LucideIcon } from "lucide-react";
 import { useWallets, useTransactions, useGoals, useCreateGoal, useUpdateGoal, useDeleteGoal } from "../hooks/use-budget-data";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -27,14 +27,9 @@ import {
   DialogTrigger,
 } from "../components/ui/dialog";
 
-const CATEGORY_ICONS: Record<string, string> = {
-  Emergency: "security",
-  Travel:    "flight",
-  Gadget:    "laptop",
-  Housing:   "house",
-  Vehicle:   "directions_car",
-  Education: "school",
-  Savings:   "savings",
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  Emergency: Shield, Travel: Plane, Gadget: Laptop, Housing: House,
+  Vehicle: Car, Education: GraduationCap, Savings: PiggyBank,
 };
 
 interface GoalFieldErrors {
@@ -448,7 +443,7 @@ const SavingsGoals: React.FC = () => {
                       const mo = Math.ceil(Number(targetAmount) / months);
                       return (
                         <p className="text-[12px] text-emerald-700 font-medium flex items-center gap-1 mt-1">
-                          <span className="material-symbols-outlined text-[14px]">lightbulb</span>
+                          <Lightbulb aria-hidden size={14} />
                           You need to save <strong className="mx-1">{formatCurrency(mo)}/month</strong> to hit this target.
                         </p>
                       );
@@ -506,13 +501,13 @@ const SavingsGoals: React.FC = () => {
       <section>
         {goals.length === 0 ? (
           <div className="text-center py-20 text-on-surface-variant">
-            <span className="material-symbols-outlined text-[56px] text-on-surface-variant/35">savings</span>
+            <PiggyBank aria-hidden size={56} className="text-on-surface-variant/35 mx-auto" />
             <p className="mt-4 font-bold text-on-surface">No goals yet</p>
             <p className="text-body-sm mt-1">Click "New Goal" to set your first financial milestone.</p>
           </div>
         ) : visibleGoals.length === 0 ? (
           <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest px-6 py-16 text-center">
-            <span className="material-symbols-outlined text-[48px] text-on-surface-variant/35">filter_alt_off</span>
+            <ListFilter aria-hidden size={48} className="text-on-surface-variant/35 mx-auto" />
             <p className="mt-4 font-bold text-on-surface">No {goalFilter === "completed" ? "completed" : "in-progress"} goals</p>
             <p className="mt-1 text-body-sm text-on-surface-variant">Switch the filter to see the other goals.</p>
           </div>
@@ -548,6 +543,7 @@ const SavingsGoals: React.FC = () => {
           const remaining = Math.max(0, targetAmount - currentAmount);
           const progressPct = currentAmount >= targetAmount ? 100 : Math.min(99, Math.round((currentAmount / targetAmount) * 100));
           const priority = priorityLabel(selectedGoal.priority);
+          const GoalIcon = currentAmount >= targetAmount ? CircleCheck : CATEGORY_ICONS[selectedGoal.category || "Savings"] || PiggyBank;
           const months = selectedGoal.deadline ? getMonthsRemaining(selectedGoal.deadline) : 0;
           const monthlyNeeded = selectedGoal.deadline && months > 0
             ? Math.ceil(remaining / months)
@@ -562,9 +558,7 @@ const SavingsGoals: React.FC = () => {
                 <div className="flex items-start justify-between gap-4 pr-8">
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-container-high text-primary">
-                      <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                        {currentAmount >= targetAmount ? "check_circle" : CATEGORY_ICONS[selectedGoal.category || "Savings"] || "savings"}
-                      </span>
+                      <GoalIcon size={22} aria-hidden />
                     </div>
                     <div className="min-w-0">
                       <DialogTitle className="text-lg [overflow-wrap:anywhere]">{selectedGoal.title}</DialogTitle>
