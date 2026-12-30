@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/PageSkeleton";
 import { TransactionIcon } from "@/components/TransactionIcon";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -23,7 +24,7 @@ const field = "mt-1 block h-11 md:pointer-fine:h-9 w-full rounded-xl border bord
 const icon = "inline-flex size-10 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container-low";
 
 export default function Planner() {
-  const { summary, today, plan, transactions, wallets } = useMonthlyPlan();
+  const { summary, today, plan, transactions, wallets, failed } = useMonthlyPlan();
   const [monthChoice, setMonthChoice] = useState("");
   const [editor, setEditor] = useState<Editor | null>(null);
   const save = useSavePlan();
@@ -53,7 +54,8 @@ export default function Planner() {
     save.mutate(action, { onSuccess: () => setEditor(null) });
   }
 
-  if (!summary) return <p role="status" className="text-on-surface-variant">Waiting for planner data…</p>;
+  if (failed) return null; // BudgetRealtimeSync provides the retry action.
+  if (!summary) return <PageSkeleton variant="planner" label="Loading planner" />;
   const { available, reserved, daily, days, bills } = summary;
   const shortage = Math.max(0, reserved - available);
   return (

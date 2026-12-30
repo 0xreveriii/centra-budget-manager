@@ -14,12 +14,12 @@ export function useMonthlyPlan() {
     return () => window.clearTimeout(timer);
   }, [today]);
   const plan = usePlan();
-  const { data: transactions } = useTransactions();
+  const { data: transactions, isLoadingError } = useTransactions();
   const { data: wallets } = useWallets();
   const summary = useMemo(() => plan.data && transactions && wallets
     ? monthlyPlan(plan.data, transactions, wallets, today) : null,
     [plan.data, transactions, wallets, today]);
-  return { summary, today, plan: plan.data, transactions, wallets };
+  return { summary, today, plan: plan.data, transactions, wallets, failed: isLoadingError || plan.isLoadingError };
 }
 
 export function PlanSummary() {
