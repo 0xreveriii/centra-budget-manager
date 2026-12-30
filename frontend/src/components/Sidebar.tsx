@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { ChevronUp, LogOut, Settings } from "lucide-react";
+import { useRef, useState } from "react";
 import { CentraMark } from "./CentraBrand";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -29,7 +30,13 @@ const Sidebar = () => {
 
   const [btnHover, setBtnHover] = useState(false);
 
-  const initials = user?.username?.slice(0, 2).toUpperCase() ?? "U";
+  const menu = useRef<HTMLDivElement>(null);
+  const name = user?.displayName || user?.username || "Account";
+  const initials = name.split(/[ _-]+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
+  const closeAccount = () => {
+    menu.current?.hidePopover();
+    setMobileSidebarOpen(false);
+  };
   // Expand sidebar on clicking empty space when collapsed
   const handleSidebarClick = (e: React.MouseEvent<HTMLElement>) => {
     if (!isCollapsed) return;
@@ -163,91 +170,34 @@ const Sidebar = () => {
           ))}
         </nav>
 
-        {/* ── FOOTER ──────────────────────────────────────────── */}
-        <div className="px-2 py-2 shrink-0 border-t border-outline-variant/40 space-y-0.5">
-          <NavLink
-            to="/settings"
-            className={navLinkClass}
-            title={isCollapsed ? "Settings" : undefined}
-            onClick={() => setMobileSidebarOpen(false)}
-          >
-            <span className="w-10 h-10 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[20px]">settings</span>
-            </span>
-            <span
-                className={`ml-1 text-[14px] whitespace-nowrap transition-all duration-150 ${
-                isCollapsed ? "w-0 opacity-0 overflow-hidden ml-0" : "w-auto opacity-100"
-              }`}
-            >
-              Settings
-            </span>
-          </NavLink>
-
+        <div className="shrink-0 border-t border-outline-variant/50 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <button
-            onClick={async () => {
-              await logout();
-              window.location.href = "/";
-            }}
-            title={isCollapsed ? "Sign Out" : undefined}
-            className={`flex items-center h-10 rounded-2xl cursor-pointer transition-all
-                       duration-300 text-on-surface-variant hover:text-rose-600 hover:bg-rose-50 font-medium ${
-                         isCollapsed ? "w-10" : "w-full"
-                       }`}
+            type="button" popoverTarget="account-options" aria-label={"Account options for " + name}
+            className="flex min-h-12 w-full items-center gap-2 rounded-xl text-left hover:bg-surface-container-high"
           >
-            <span className="w-10 h-10 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[20px]">logout</span>
-            </span>
-            <span
-                className={`ml-1 text-[14px] whitespace-nowrap transition-all duration-150 ${
-                isCollapsed ? "w-0 opacity-0 overflow-hidden ml-0" : "w-auto opacity-100"
-              }`}
-            >
-              Sign Out
-            </span>
+            <span className="ml-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{initials}</span>
+            {!isCollapsed && <>
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-on-surface">{name}</span>
+              <ChevronUp size={16} className="mr-2 text-on-surface-variant" aria-hidden />
+            </>}
           </button>
-        </div>
-
-        {/* ── PROFILE ─────────────────────────────────────────────
-            Avatar always in a fixed slot (px-3 from left edge).
-            Name/email/caret fade away when collapsed.
-        ──────────────────────────────────────────────────────── */}
-        <div className="px-2 pb-4 shrink-0">
-          <NavLink to="/settings" aria-label="Account settings" onClick={() => setMobileSidebarOpen(false)}
-            className={`flex items-center h-12 rounded-2xl hover:bg-surface-container-high
-                       cursor-pointer transition-all duration-300 ${
-                         isCollapsed ? "w-10" : "w-full"
-                       }`}
-            title={isCollapsed ? (user?.username ?? "Account") : undefined}
+          <div
+            id="account-options" popover="auto" ref={menu}
+            className="fixed inset-auto bottom-[calc(4.5rem+env(safe-area-inset-bottom))] left-2 m-0 w-[min(260px,calc(100vw-1rem))] rounded-2xl border border-outline-variant bg-surface-container-lowest p-1.5 text-sm text-on-surface shadow-xl"
           >
-            {/* Avatar — same x-position as all icons */}
-            <span className="w-10 h-10 flex items-center justify-center shrink-0">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/15 text-xs font-bold tracking-[-0.04em] text-primary shadow-inner">
-                {initials}
-              </span>
-            </span>
-
-            {/* User info + caret — layout collapses to 0 width when sidebar collapses */}
-            <div
-              className={`flex items-center flex-1 min-w-0 gap-1 transition-all duration-150 ${
-                isCollapsed ? "w-0 opacity-0 overflow-hidden ml-0" : "w-auto opacity-100"
-              }`}
-              aria-hidden={isCollapsed}
-            >
-              <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-bold text-on-surface truncate">
-                  {user?.username ?? "Account"}
-                </p>
-                <p className="text-[12px] text-on-surface-variant truncate">
-                  {user?.email ?? ""}
-                </p>
-              </div>
-              <span className="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0 mr-1">
-                chevron_right
-              </span>
+            <div className="mx-2 mb-1 border-b border-outline-variant/60 px-1 py-3 [overflow-wrap:anywhere]">
+              <p className="font-semibold">{name}</p>
+              <p className="mt-1 text-xs text-on-surface-variant">{user?.email}</p>
             </div>
-          </NavLink>
+            <NavLink to="/settings" onClick={closeAccount} className="flex min-h-11 items-center gap-3 rounded-xl px-3 hover:bg-surface-container-high">
+              <Settings size={17} aria-hidden /> Settings
+            </NavLink>
+            <button type="button" onClick={async () => { closeAccount(); await logout(); window.location.href = "/"; }}
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 hover:bg-error/5 hover:text-error">
+              <LogOut size={17} aria-hidden /> Sign out
+            </button>
+          </div>
         </div>
-
       </aside>
     </>
   );
