@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowRightLeft, ArrowUp, Banknote, CalendarDays, Car, ChevronDown, ChevronUp, House, LayoutDashboard, Menu, PanelLeftClose, PiggyBank, Plus, ReceiptText, ShoppingCart, Sparkles, Target, TrendingDown, TrendingUp, Utensils, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { useId } from "react";
 import { CentraMark } from "../CentraBrand";
 import { m } from "framer-motion";
@@ -12,17 +13,18 @@ interface CentraDashboardPreviewProps {
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 const SIDEBAR_ITEMS = [
-  { label: "Dashboard", icon: "dashboard", active: true },
-  { label: "Transactions", icon: "receipt_long", active: false },
-  { label: "Wallets", icon: "account_balance_wallet", active: false },
-  { label: "Goals", icon: "target", active: false },
-  { label: "Kwarta AI", icon: "auto_awesome", active: false },
+  { label: "Dashboard", icon: LayoutDashboard, active: true },
+  { label: "Transactions", icon: ReceiptText, active: false },
+  { label: "Wallets", icon: Wallet, active: false },
+  { label: "Planner", icon: CalendarDays, active: false },
+  { label: "Goals", icon: Target, active: false },
+  { label: "Kwarta AI", icon: Sparkles, active: false },
 ] as const;
 
 const KPI_CARDS = [
   {
     label: "Current Balance",
-    icon: "account_balance_wallet",
+    icon: Wallet,
     iconClassName: "text-secondary",
     value: "₱128,450.75",
     valueClassName: "text-primary dark:text-[#75f0ad]",
@@ -32,22 +34,22 @@ const KPI_CARDS = [
   },
   {
     label: "Income",
-    icon: "trending_up",
+    icon: TrendingUp,
     iconClassName: "text-emerald-600",
     value: "₱74,850.00",
     valueClassName: "text-on-background dark:text-[#f5f5f5]",
     detail: "Selected period",
-    detailIcon: "arrow_upward",
+    detailIcon: ArrowUp,
     detailClassName: "text-emerald-600",
   },
   {
     label: "Expenses",
-    icon: "trending_down",
+    icon: TrendingDown,
     iconClassName: "text-error",
     value: "₱42,685.35",
     valueClassName: "text-on-background dark:text-[#f5f5f5]",
     detail: "Selected period",
-    detailIcon: "arrow_downward",
+    detailIcon: ArrowDown,
     detailClassName: "text-error",
   },
 ] as const;
@@ -57,28 +59,28 @@ const CATEGORIES = [
     label: "Housing",
     amount: "₱14,500.00",
     percent: 34,
-    icon: "home",
+    icon: House,
     iconClassName: "bg-teal-50 text-teal-700 dark:bg-[#1d1d1d] dark:text-teal-300",
   },
   {
     label: "Food & Dining",
     amount: "₱9,735.35",
     percent: 23,
-    icon: "restaurant",
+    icon: Utensils,
     iconClassName: "bg-orange-50 text-orange-600 dark:bg-[#1d1d1d] dark:text-orange-300",
   },
   {
     label: "Transport",
     amount: "₱5,420.00",
     percent: 13,
-    icon: "commute",
+    icon: Car,
     iconClassName: "bg-emerald-50 text-emerald-600 dark:bg-[#1d1d1d] dark:text-emerald-300",
   },
   {
     label: "Utilities",
     amount: "₱4,280.00",
     percent: 10,
-    icon: "bolt",
+    icon: Zap,
     iconClassName: "bg-amber-50 text-amber-700 dark:bg-[#242018] dark:text-amber-300",
   },
 ] as const;
@@ -92,7 +94,7 @@ const RECENT_ACTIVITY = [
     date: "Aug 8, 2026",
     dateTime: "2026-08-08",
     amount: "+₱38,750.00",
-    icon: "payments",
+    icon: Banknote,
     iconClassName: "bg-emerald-50 text-emerald-700 dark:bg-[#1d1d1d] dark:text-emerald-300",
   },
   {
@@ -103,7 +105,7 @@ const RECENT_ACTIVITY = [
     date: "Aug 7, 2026",
     dateTime: "2026-08-07",
     amount: "−₱2,846.40",
-    icon: "shopping_cart",
+    icon: ShoppingCart,
     iconClassName: "bg-orange-50 text-orange-600 dark:bg-[#1d1d1d] dark:text-orange-300",
   },
   {
@@ -114,7 +116,7 @@ const RECENT_ACTIVITY = [
     date: "Aug 6, 2026",
     dateTime: "2026-08-06",
     amount: "−₱3,420.15",
-    icon: "bolt",
+    icon: Zap,
     iconClassName: "bg-amber-50 text-amber-700 dark:bg-[#242018] dark:text-amber-300",
   },
   {
@@ -125,7 +127,7 @@ const RECENT_ACTIVITY = [
     date: "Aug 5, 2026",
     dateTime: "2026-08-05",
     amount: "₱8,000.00",
-    icon: "sync_alt",
+    icon: ArrowRightLeft,
     iconClassName: "bg-slate-50 text-slate-600 dark:bg-[#1d1d1d] dark:text-slate-300",
   },
 ] as const;
@@ -145,24 +147,12 @@ const TRANSACTION_TONES = {
   },
 } as const;
 
-function MaterialIcon({
-  icon,
-  className,
-  size,
-}: {
-  icon: string;
+function PreviewIcon({ icon: Icon, className, size }: {
+  icon: LucideIcon;
   className?: string;
   size?: number;
 }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn("material-symbols-outlined inline-flex shrink-0 items-center justify-center leading-none", className)}
-      style={size ? { fontSize: `${size}px`, width: `${size}px`, height: `${size}px` } : undefined}
-    >
-      {icon}
-    </span>
-  );
+  return <Icon aria-hidden size={size ?? "1em"} className={cn("inline-block shrink-0", className)} />;
 }
 
 function DashboardSidebar({ compact }: { compact: boolean }) {
@@ -181,7 +171,7 @@ function DashboardSidebar({ compact }: { compact: boolean }) {
             centra
           </span>
         </div>
-        <MaterialIcon icon="menu_open" className="ml-auto hidden text-[17px] text-[#3d4a40] lg:block dark:text-[#c2c2c2]" />
+        <PreviewIcon icon={PanelLeftClose} className="ml-auto hidden text-[17px] text-[#3d4a40] lg:block dark:text-[#c2c2c2]" />
       </div>
 
       <nav aria-label="Primary preview navigation" className="flex-1 space-y-0.5 px-2 py-2">
@@ -197,27 +187,12 @@ function DashboardSidebar({ compact }: { compact: boolean }) {
             )}
           >
             <span className="flex w-7 shrink-0 items-center justify-center">
-              <MaterialIcon icon={item.icon} className="text-[15px]" />
+              <PreviewIcon icon={item.icon} className="text-[15px]" />
             </span>
             <span className="truncate">{item.label}</span>
           </div>
         ))}
       </nav>
-
-      <div className="space-y-0.5 border-t border-[#bccabe]/30 px-2 py-2 dark:border-[#343434]">
-        <div className="flex h-9 items-center rounded-xl px-2 text-[11px] font-medium">
-          <span className="flex w-7 shrink-0 items-center justify-center">
-            <MaterialIcon icon="settings" className="text-[15px]" />
-          </span>
-          <span>Settings</span>
-        </div>
-        <div className="flex h-9 items-center rounded-xl px-2 text-[11px] font-medium">
-          <span className="flex w-7 shrink-0 items-center justify-center">
-            <MaterialIcon icon="logout" className="text-[15px]" />
-          </span>
-          <span>Sign Out</span>
-        </div>
-      </div>
 
       <div className={cn("shrink-0 px-2", compact ? "pb-2.5" : "pb-3")}>
         <div className="flex h-11 min-w-0 items-center rounded-xl px-1.5">
@@ -226,9 +201,8 @@ function DashboardSidebar({ compact }: { compact: boolean }) {
           </span>
           <span className="ml-2 min-w-0 flex-1">
             <span className="block truncate text-[11px] font-bold text-[#191c1e] dark:text-[#f1f5f9]">Alex</span>
-            <span className="block truncate text-[10px] text-[#3d4a40] dark:text-[#a3a3a3]">alex@email.com</span>
           </span>
-          <MaterialIcon icon="unfold_more" className="ml-1 text-[14px] text-[#3d4a40] dark:text-[#a3a3a3]" />
+          <PreviewIcon icon={ChevronUp} className="ml-1 text-[14px] text-[#3d4a40] dark:text-[#a3a3a3]" />
         </div>
       </div>
     </aside>
@@ -388,7 +362,7 @@ export default function CentraDashboardPreview({
 
         <div className="min-w-0 flex-1 bg-background dark:bg-[#0a0a0a]">
           <header className="flex h-11 items-center justify-between border-b border-outline-variant bg-white px-3 sm:hidden dark:border-[#343434] dark:bg-[#121212]">
-            <MaterialIcon icon="menu" className="text-[18px] text-slate-600 dark:text-[#ededed]" />
+            <PreviewIcon icon={Menu} className="text-[18px] text-slate-600 dark:text-[#ededed]" />
             <span className="text-[14px] font-bold tracking-[-0.3px] text-primary dark:text-[#75f0ad]">centra</span>
             <span aria-hidden="true" className="w-[18px]" />
           </header>
@@ -408,14 +382,14 @@ export default function CentraDashboardPreview({
 
               <div role="group" aria-label="Dashboard preview filters" className="flex w-full min-w-0 gap-1.5 sm:w-auto">
                 <span className="relative inline-flex h-9 min-w-[102px] flex-1 items-center overflow-hidden whitespace-nowrap rounded-xl border border-slate-300 bg-slate-50 pl-8 pr-7 text-[11px] font-semibold text-slate-800 sm:flex-none dark:border-[#343434] dark:bg-[#121212] dark:text-[#ededed]">
-                  <MaterialIcon icon="calendar_month" size={14} className="absolute left-2.5 text-slate-500 dark:text-[#a3a3a3]" />
+                  <PreviewIcon icon={CalendarDays} size={14} className="absolute left-2.5 text-slate-500 dark:text-[#a3a3a3]" />
                   Month
-                  <MaterialIcon icon="expand_more" size={13} className="absolute right-2 text-slate-500 dark:text-[#a3a3a3]" />
+                  <PreviewIcon icon={ChevronDown} size={13} className="absolute right-2 text-slate-500 dark:text-[#a3a3a3]" />
                 </span>
                 <span className="relative inline-flex h-9 min-w-[120px] flex-1 items-center overflow-hidden whitespace-nowrap rounded-xl border border-slate-300 bg-slate-50 pl-8 pr-7 text-[11px] font-semibold text-slate-800 sm:flex-none dark:border-[#343434] dark:bg-[#121212] dark:text-[#ededed]">
-                  <MaterialIcon icon="account_balance_wallet" size={14} className="absolute left-2.5 text-slate-500 dark:text-[#a3a3a3]" />
+                  <PreviewIcon icon={Wallet} size={14} className="absolute left-2.5 text-slate-500 dark:text-[#a3a3a3]" />
                   All Wallets
-                  <MaterialIcon icon="expand_more" size={13} className="absolute right-2 text-slate-500 dark:text-[#a3a3a3]" />
+                  <PreviewIcon icon={ChevronDown} size={13} className="absolute right-2 text-slate-500 dark:text-[#a3a3a3]" />
                 </span>
               </div>
             </div>
@@ -425,7 +399,7 @@ export default function CentraDashboardPreview({
                 <m.div
                   key={card.label}
                   className={cn(
-                    "flex min-w-0 flex-col rounded-xl border border-outline-variant bg-white dark:border-[#343434] dark:bg-[#181818]",
+                    "relative isolate flex min-w-0 flex-col overflow-hidden rounded-xl border border-outline-variant bg-white dark:border-[#343434] dark:bg-[#181818]",
                     compact ? "gap-1.5 p-2" : "gap-2 p-2.5 lg:p-3",
                   )}
                   initial={reduceMotion ? false : { opacity: 0, y: 9, scale: 0.99 }}
@@ -437,14 +411,14 @@ export default function CentraDashboardPreview({
                     <dt className="truncate text-[10px] font-bold uppercase tracking-[0.04em] text-on-surface-variant dark:text-[#b8b8b8]">
                       {card.label}
                     </dt>
-                    <MaterialIcon icon={card.icon} className={cn("text-[14px]", card.iconClassName)} />
+                    <PreviewIcon icon={card.icon} size={64} className={cn("absolute -right-2 top-1/2 -z-10 -translate-y-1/2 -rotate-12 opacity-10", card.iconClassName)} />
                   </div>
                   <div>
                     <dd className={cn("truncate font-h2 text-[14px] font-bold tabular-nums tracking-[-0.01em] lg:text-[16px]", card.valueClassName)}>
                       {card.value}
                     </dd>
                     <dd className={cn("mt-1 flex items-center gap-1 truncate text-[10px] font-medium", card.detailClassName)}>
-                      {card.detailIcon ? <MaterialIcon icon={card.detailIcon} size={11} /> : null}
+                      {card.detailIcon ? <PreviewIcon icon={card.detailIcon} size={11} /> : null}
                       {card.detail}
                     </dd>
                   </div>
@@ -493,7 +467,7 @@ export default function CentraDashboardPreview({
                         transition={{ duration: 0.85, delay: reduceMotion ? 0 : 0.14, ease: EASE_OUT }}
                       />
                     </svg>
-                    <MaterialIcon icon="savings" size={14} className="absolute inset-0 m-auto text-primary dark:text-[#75f0ad]" />
+                    <PreviewIcon icon={PiggyBank} size={14} className="absolute inset-0 m-auto text-primary dark:text-[#75f0ad]" />
                   </div>
                 </div>
               </m.div>
@@ -554,7 +528,7 @@ export default function CentraDashboardPreview({
                       transition={{ duration: 0.36, delay: reduceMotion ? 0 : index * 0.05, ease: EASE_OUT }}
                     >
                       <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full", category.iconClassName)}>
-                        <MaterialIcon icon={category.icon} className="text-[12px]" />
+                        <PreviewIcon icon={category.icon} className="text-[12px]" />
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
@@ -612,7 +586,7 @@ export default function CentraDashboardPreview({
                           <td className="px-2.5 py-1.5">
                             <div className="flex min-w-0 items-center gap-2">
                               <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full", transaction.iconClassName)}>
-                                <MaterialIcon icon={transaction.icon} className="text-[12px]" />
+                                <PreviewIcon icon={transaction.icon} className="text-[12px]" />
                               </span>
                               <span className="min-w-0">
                                 <span className="block truncate text-[10px] font-bold text-on-background dark:text-[#ededed]">{transaction.description}</span>
@@ -647,7 +621,7 @@ export default function CentraDashboardPreview({
           compact ? "h-9 w-9" : "h-10 w-10",
         )}
       >
-        <MaterialIcon icon="add" className="text-[18px]" />
+        <PreviewIcon icon={Plus} className="text-[18px]" />
       </span>
     </section>
   );
