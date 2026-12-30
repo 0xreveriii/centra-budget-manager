@@ -2,7 +2,7 @@
 
 A full-stack personal finance app that helps users track wallets, transactions, and savings goals in one place—with an AI assistant (Kwarta AI) that answers questions using their real financial data.
 
-**[🔗 Live Demo](https://centra-budget.vercel.app/)** | **[📂 Repository](https://github.com/NeoReveriii/centra-budget-manager)**
+**[🔗 Live Demo](https://centra-budget.vercel.app/)** | **[📂 Repository](https://github.com/0xreveriii/centra-budget-manager)**
 
 ---
 
@@ -18,10 +18,10 @@ A full-stack personal finance app that helps users track wallets, transactions, 
 | Category | Technologies Used |
 | :--- | :--- |
 | **Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS v4, React Router v7 |
-| **UI Components** | Radix UI (`@radix-ui/react-dialog`, `@radix-ui/react-label`, `@radix-ui/react-slot`), Lucide React, shadcn/ui |
+| **UI Components** | Radix UI dialogs and labels, Lucide React, shared React components |
 | **State Management** | Zustand v5 (client UI state + persistence), TanStack Query v5 (server state & caching) |
 | **AI Chat** | `react-markdown` + `remark-gfm` (Markdown rendering), DeepSeek streaming |
-| **Backend** | Vercel Serverless Functions (Node.js), `@vercel/node` |
+| **Backend** | Vercel Serverless Functions (Node.js) with TypeScript |
 | **Database** | PostgreSQL on Neon, `@neondatabase/serverless` |
 | **Authentication** | Neon Auth (Better Auth), `@neondatabase/auth`, JWT verification with `jose` |
 | **AI** | DeepSeek API (`deepseek-chat`, server-side SSE streaming) |
@@ -37,7 +37,7 @@ A full-stack personal finance app that helps users track wallets, transactions, 
 * **Savings goals:** Goal creation, contributions, deadlines, category tags, priority levels, and progress tracking with per-goal contribution history rendered via `GoalCard`.
 * **Kwarta AI:** Server-side SSE streaming chat that injects the user's real-time transactions, wallets, and goals into the system prompt. Supports inline chart tags (`[CHART:INCOME]`, `[CHART:EXPENSE]`) that the frontend renders as visual summaries. Responses are persisted to `ai_chats` and rendered with full Markdown (lists, bold, tables) via `react-markdown`.
 * **Dark / Light mode:** Persistent theme toggle powered by Zustand (`centra-ui` key in `localStorage`), toggling `dark` class on `<html>` and swapping favicons at runtime.
-* **Settings page:** Appearance (dark mode, contrast, language, currency display ₱), data management (CSV export), legal (privacy policy, terms), and a danger zone (delete account). App version displayed as `v4.2.0`.
+* **Settings** include theme and contrast preferences, currency display, CSV export, legal pages, and a confirmation step for deleting Centra data. Deleting this data can leave the Neon Auth identity in place.
 * **Input validation layer:** All API routes validate request bodies against Zod schemas (`api/schemas.ts`) through a shared `parseBody` helper (`api/validate.ts`), returning structured 400 errors on bad input.
 * **Dedicated auth pages:** Custom `/forgot-password` and `/reset-password` flows styled via `AuthPageShell`, matching the landing page experience. Neon Auth email links redirect back to the app and are intercepted by `ResetTokenRedirect`.
 
@@ -53,12 +53,12 @@ A full-stack personal finance app that helps users track wallets, transactions, 
 ### Challenge: Stale sessions & false "logged in" state
 
 * **The Issue:** Logout did not always clear Neon Auth cookies, so "Continue with Google" could skip the provider and send users straight to the dashboard. Stale tokens in `localStorage` also allowed redirects before a valid user profile existed.
-* **The Fix:** Clear Neon sessions before login, register, and social sign-in; require both `token` and `user` for protected routes; and stop falling back to cached localStorage tokens when the live session is empty.
+* **The fix** clears the previous session before sign-in and registration. Protected pages open only after the app obtains an access token and loads the corresponding Centra profile.
 
 ### Challenge: Zustand UI state persistence & hydration
 
 * **The Issue:** Theme preference and sidebar state needed to survive hard refreshes without a flash of wrong theme (FOWT). Naively reading from `localStorage` in `useEffect` caused a visible flash.
-* **The Fix:** Zustand's `persist` middleware with `partialize` syncs only `theme` and `sidebarCollapsed` to `localStorage` under the `centra-ui` key. `ThemeInit` applies the `dark` class and swaps favicons synchronously on mount, before the first paint.
+* **The fix** uses Zustand to persist the theme, contrast, currency symbol preference, and sidebar state under `centra-ui`. The `theme-init.js` script applies the saved theme and contrast before React starts.
 
 ---
 
@@ -97,7 +97,7 @@ Neon hosts both application data (`public` schema) and auth data (`neon_auth` sc
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/NeoReveriii/centra-budget-manager.git
+   git clone https://github.com/0xreveriii/centra-budget-manager.git
    cd centra-budget-manager
    ```
 
@@ -136,7 +136,13 @@ Neon hosts both application data (`public` schema) and auth data (`neon_auth` sc
 
    This starts the Vite frontend. To run the app through Vercel's local runtime, including local serverless functions, use `npm run vercel-dev`.
 
-5. **Production build**
+5. **Run the frontend checks** with Node.js 24 from the repository root.
+   ```bash
+   npm test --prefix frontend
+   npm run lint --prefix frontend
+   ```
+
+6. **Production build**
    ```bash
    npm run build
    ```
@@ -153,45 +159,21 @@ Neon hosts both application data (`public` schema) and auth data (`neon_auth` sc
 
 ```text
 centra-budget-manager/
-├── api/                    # Vercel serverless API routes
-│   ├── accounts.ts         # Profile CRUD (username, avatar, bio, phone)
-│   ├── auth-helper.ts      # JWT verification & Neon Auth account linking
-│   ├── chat.ts             # Kwarta AI — DeepSeek SSE streaming + context injection
-│   ├── goals.ts            # Goals & contributions CRUD
-│   ├── schema.ts           # ensureAccountsSchema (DB migration helper)
-│   ├── schemas.ts          # Zod validation schemas for all API payloads
-│   ├── transactions.ts     # Transactions CRUD with balance logic
-│   ├── validate.ts         # parseBody helper — runs Zod schemas, returns 400 on failure
-│   └── wallets.ts          # Wallets CRUD with computed balance query
-├── frontend/               # React 19 + Vite 6 SPA
+├── api/                    # Vercel handlers, authentication, validation and database access
+├── server/                 # Shared HTTP types
+├── frontend/
+│   ├── public/             # Files served directly by Vite
+│   ├── scripts/            # Node tests and favicon generation
 │   └── src/
-│       ├── components/     # Shared UI components
-│       │   ├── ui/         # shadcn/ui primitives (button, card, dialog, input, label)
-│       │   ├── AddTransactionModal.tsx # Dialog for adding new transactions
-│       │   ├── AuthPageShell.tsx   # Wrapper layout for auth pages
-│       │   ├── CentraBrand.tsx     # Logo / brand mark component
-│       │   ├── CreateAccountModal.tsx
-│       │   ├── GoalCard.tsx        # Savings goal card with progress bar
-│       │   ├── Layout.tsx          # App shell (sidebar + main content area)
-│       │   ├── LoginModal.tsx
-│       │   └── Sidebar.tsx         # Navigation sidebar with user profile footer
-│       ├── context/        # AuthProvider (AuthContext.tsx - Neon Auth session + user profile)
-│       ├── hooks/          # use-budget-data.ts (TanStack Query data hook)
-│       ├── lib/            # api.ts, auth-client.ts, query-client.ts, utils.ts
-│       ├── pages/          # Route-level page components
-│       │   ├── Dashboard.tsx       # Overview: balances, recent tx, goal progress
-│       │   ├── ForgotPasswordPage.tsx
-│       │   ├── KwartaAI.tsx        # AI chat with Markdown + chart rendering
-│       │   ├── LandingPage.tsx
-│       │   ├── ResetPasswordPage.tsx
-│       │   ├── SavingsGoals.tsx
-│       │   ├── Settings.tsx        # Theme, language, CSV export, danger zone
-│       │   ├── Transactions.tsx    # Filterable, paginated transaction list
-│       │   └── Wallets.tsx         # Wallet management with balance breakdown
-│       └── stores/         # Zustand stores
-│           └── ui-store.ts # Theme, sidebar, FAB, transaction filter & page state
-├── public/                 # Built SPA output (generated on deploy)
-└── vercel.json             # SPA rewrites + API routing + cache headers
+│       ├── assets/         # Artwork and source images for the favicon generator
+│       ├── components/     # Layout, dialogs, summaries and reusable controls
+│       ├── context/        # Neon Auth session and Centra profile
+│       ├── hooks/          # TanStack Query hooks and currency formatting
+│       ├── lib/            # API client, budget sync, planning, receipts and wallet activity
+│       ├── pages/          # Public pages and signed-in routes
+│       └── stores/         # UI preferences and transaction filters
+├── public/                 # Generated production build
+└── vercel.json             # SPA rewrites, API routing and cache headers
 ```
 
 ---
