@@ -2,17 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useUiStore } from "@/stores/ui-store";
 import { StyledSelect } from "@/components/ui/styled-select";
-import { Button } from "@/components/ui/button";
+import { RemovalDialog } from "@/components/RemovalDialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { useAuth } from "@/context/AuthContext";
 import { deleteAccount, fetchTransactions } from "@/lib/api";
 
@@ -99,16 +91,16 @@ const Settings = () => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[800px] animate-fade-in">
-      <header className="mb-6">
+    <div className="mx-auto w-full max-w-[720px] animate-fade-in">
+      <header className="mb-5">
         <h2 className="font-h1 text-h1 text-on-surface">Settings</h2>
-        <p className="mt-1 text-sm text-on-surface-variant">
+        <p className="mt-1 hidden text-sm text-on-surface-variant sm:block">
           Manage your account preferences and system configurations.
         </p>
       </header>
 
       {/* Appearance Section */}
-      <section className="mb-6">
+      <section className="mb-5">
         <div className="mb-2 flex items-center gap-2">
           <span className="material-symbols-outlined text-secondary text-[18px]">
             palette
@@ -117,18 +109,18 @@ const Settings = () => {
             Appearance
           </h3>
         </div>
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden divide-y divide-outline-variant/30">
+        <div className="bg-surface-container-lowest border border-outline-variant/70 rounded-xl overflow-hidden divide-y divide-outline-variant/30">
           {/* Dark Mode Row */}
-          <div className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-surface-container-low">
+          <div className="flex items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-on-surface">
+              <p className="text-sm font-semibold text-on-surface">
                 Dark Mode
               </p>
-              <p className="text-xs leading-5 text-on-surface-variant">
-                Switch between standard and low-light interface themes.
+              <p className="text-xs leading-4 text-on-surface-variant">
+                Use a dark background.
               </p>
             </div>
-            <label className="relative inline-flex items-center cursor-pointer hover:scale-105 transition-transform">
+            <label className="relative inline-flex shrink-0 items-center cursor-pointer before:absolute before:-inset-y-3 before:-inset-x-1 hover:scale-105 transition-transform">
               <input
                 className="sr-only peer"
                 type="checkbox"
@@ -136,39 +128,39 @@ const Settings = () => {
                 checked={theme === "dark"}
                 onChange={(e) => setTheme(e.target.checked ? "dark" : "light")}
               />
-              <div className="h-5 w-10 rounded-full bg-surface-container-high peer-focus:outline-none peer peer-checked:after:translate-x-5 peer-checked:after:border-on-primary after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:border after:border-outline-variant after:bg-surface-container-lowest after:content-[''] after:transition-all peer-checked:bg-primary"></div>
+              <div className="h-5 w-10 rounded-full bg-surface-container-high peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer peer-checked:after:translate-x-5 peer-checked:after:border-on-primary after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:border after:border-outline-variant after:bg-surface-container-lowest after:content-[''] after:transition-all peer-checked:bg-primary"></div>
             </label>
           </div>
 
           {/* Contrast Row */}
-          <div className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-surface-container-low">
+          <div className="flex items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-on-surface">
+              <p className="text-sm font-semibold text-on-surface">
                 Contrast Adjustment
               </p>
-              <p className="text-xs leading-5 text-on-surface-variant">
-                Toggle between normal and high contrast modes.
+              <p className="text-xs leading-4 text-on-surface-variant">
+                Increase text and border contrast.
               </p>
             </div>
             <button
               type="button"
               aria-pressed={highContrast}
               onClick={() => setHighContrast(!highContrast)}
-              className="shrink-0 rounded-lg border border-outline-variant bg-surface-container-high px-3 py-2 text-xs font-bold text-primary transition-colors hover:bg-surface-dim hover:text-primary-container active:scale-[0.98]"
+              className="shrink-0 rounded-lg border border-outline-variant bg-surface-container-high px-3 py-1.5 text-xs font-semibold pointer-coarse:min-h-11 text-primary transition-colors hover:bg-surface-dim hover:text-primary-container active:scale-[0.98]"
             >
               {highContrast ? "High Contrast" : "Normal Contrast"}
             </button>
           </div>
 
           {/* Language Row */}
-          <div className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-surface-container-low">
+          <div className="flex items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-on-surface">Language</p>
-              <p className="text-xs leading-5 text-on-surface-variant">
-                Select your preferred display language.
+              <p className="text-sm font-semibold text-on-surface">Language</p>
+              <p className="text-xs leading-4 text-on-surface-variant">
+                Choose a display language.
               </p>
             </div>
-            <div className="w-full shrink-0 sm:w-[186px]">
+            <div className="w-[120px] shrink-0 sm:w-[148px]">
               <StyledSelect
                 value={language}
                 onChange={setLanguage}
@@ -184,16 +176,16 @@ const Settings = () => {
           </div>
 
           {/* Currency Display Row */}
-          <div className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-surface-container-low">
+          <div className="flex items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-on-surface">
+              <p className="text-sm font-semibold text-on-surface">
                 Currency Display
               </p>
-              <p className="text-xs leading-5 text-on-surface-variant">
+              <p className="text-xs leading-4 text-on-surface-variant">
                 Show or hide the Pesos symbol (₱) in amounts.
               </p>
             </div>
-            <label className="relative inline-flex items-center cursor-pointer hover:scale-105 transition-transform">
+            <label className="relative inline-flex shrink-0 items-center cursor-pointer before:absolute before:-inset-y-3 before:-inset-x-1 hover:scale-105 transition-transform">
               <input
                 checked={showCurrencySymbol}
                 onChange={(event) => setShowCurrencySymbol(event.target.checked)}
@@ -201,14 +193,14 @@ const Settings = () => {
                 type="checkbox"
                 aria-label="Currency Display"
               />
-              <div className="h-5 w-10 rounded-full bg-surface-container-high peer-focus:outline-none peer peer-checked:after:translate-x-5 peer-checked:after:border-on-primary after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:border after:border-outline-variant after:bg-surface-container-lowest after:content-[''] after:transition-all peer-checked:bg-primary"></div>
+              <div className="h-5 w-10 rounded-full bg-surface-container-high peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 peer peer-checked:after:translate-x-5 peer-checked:after:border-on-primary after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:border after:border-outline-variant after:bg-surface-container-lowest after:content-[''] after:transition-all peer-checked:bg-primary"></div>
             </label>
           </div>
         </div>
       </section>
 
       {/* Data Management Section */}
-      <section className="mb-6">
+      <section className="mb-5">
         <div className="mb-2 flex items-center gap-2">
           <span className="material-symbols-outlined text-secondary text-[18px]">
             database
@@ -217,21 +209,21 @@ const Settings = () => {
             Data Management
           </h3>
         </div>
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
-          <div className="flex items-center justify-between gap-4 p-4 transition-colors hover:bg-surface-container-low">
+        <div className="bg-surface-container-lowest border border-outline-variant/70 rounded-xl overflow-hidden">
+          <div className="flex items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low">
             <div className="min-w-0">
-              <p className="text-sm font-bold text-on-surface">
+              <p className="text-sm font-semibold text-on-surface">
                 Export Data
               </p>
-              <p className="text-xs leading-5 text-on-surface-variant">
-                Download a CSV file containing all your transaction records.
+              <p className="text-xs leading-4 text-on-surface-variant">
+                Save transactions as a CSV file.
               </p>
             </div>
             <button
               type="button"
               onClick={handleExport}
               disabled={isExporting}
-              className="flex shrink-0 items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-xs font-bold text-on-secondary shadow-sm transition-colors hover:bg-primary hover:text-on-primary active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex shrink-0 items-center gap-2 rounded-lg bg-secondary px-3 py-1.5 text-xs font-semibold pointer-coarse:min-h-11 text-on-secondary dark:text-white shadow-sm transition-colors hover:bg-primary hover:text-on-primary active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <span
                 className="material-symbols-outlined"
@@ -251,7 +243,7 @@ const Settings = () => {
       </section>
 
       {/* Legal Section */}
-      <section className="mb-6">
+      <section className="mb-5">
         <div className="mb-2 flex items-center gap-2">
           <span className="material-symbols-outlined text-secondary text-[18px]">
             gavel
@@ -260,9 +252,9 @@ const Settings = () => {
             Legal
           </h3>
         </div>
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden divide-y divide-outline-variant/30">
-          <div className="flex cursor-pointer items-center justify-between gap-4 p-4 transition-colors hover:bg-surface-container-low group/row">
-            <p className="text-sm font-bold text-on-surface">
+        <div className="bg-surface-container-lowest border border-outline-variant/70 rounded-xl overflow-hidden divide-y divide-outline-variant/30">
+          <div className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low group/row">
+            <p className="text-sm font-semibold text-on-surface">
               Privacy Policy
             </p>
             <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-bold text-primary hover:text-primary-container group">
@@ -275,8 +267,8 @@ const Settings = () => {
               </span>
             </Link>
           </div>
-          <div className="flex cursor-pointer items-center justify-between gap-4 p-4 transition-colors hover:bg-surface-container-low group/row">
-            <p className="text-sm font-bold text-on-surface">
+          <div className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low group/row">
+            <p className="text-sm font-semibold text-on-surface">
               Terms of Use
             </p>
             <Link to="/terms" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-bold text-primary hover:text-primary-container group">
@@ -293,94 +285,51 @@ const Settings = () => {
       </section>
 
       {/* Danger Zone Section */}
-      <section className="mb-6">
-        <div className="mb-2 flex items-center gap-2">
-          <span className="material-symbols-outlined text-error text-[18px]">
-            warning
-          </span>
-          <h3 className="font-label-caps text-label-caps text-error uppercase tracking-widest">
-            Danger Zone
-          </h3>
+      <section className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant pt-4">
+        <div className="min-w-44 flex-1">
+          <h3 className="text-sm font-semibold text-on-surface">Delete Centra data</h3>
+          <p className="mt-1 text-xs leading-4 text-on-surface-variant">Permanently erase your profile and financial history.</p>
         </div>
-        <div className="bg-surface-container-lowest border border-error/20 rounded-lg overflow-hidden">
-          <div className="flex items-center justify-between gap-4 bg-error-container/10 p-4 transition-colors hover:bg-error-container/30">
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-on-error-container">
-                Delete Centra Data
-              </p>
-              <p className="text-xs leading-5 text-on-surface-variant">
-                Permanently remove your Centra profile, wallets, transactions, goals, and saved chats.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setDeleteConfirmation("");
-                setDeleteError("");
-                setDeleteOpen(true);
-              }}
-              className="shrink-0 rounded-lg bg-error px-3 py-2 text-xs font-bold text-on-error shadow-sm transition-colors hover:bg-error/90 active:scale-[0.98]"
-            >
-              Delete Data
-            </button>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={() => setDeleteOpen(true)}
+          className="min-h-9 shrink-0 rounded-xl border border-red-600/25 px-3 text-[13px] font-semibold text-red-700 hover:bg-red-500/5 pointer-coarse:min-h-11 dark:text-red-300"
+        >
+          Delete data
+        </button>
       </section>
 
-      <Dialog
+      <RemovalDialog
         open={deleteOpen}
-        onOpenChange={(open) => {
-          if (isDeleting) return;
-          setDeleteOpen(open);
-          if (!open) {
-            setDeleteConfirmation("");
-            setDeleteError("");
-          }
+        title="Delete your Centra data?"
+        description="This permanently removes your profile, wallets, transactions, budgets, bills, goals and chats. You can’t undo this."
+        pending={isDeleting}
+        disabled={deleteConfirmation.trim() !== "DELETE"}
+        action="Delete data"
+        error={deleteError}
+        onConfirm={handleDeleteAccount}
+        onCancel={() => {
+          setDeleteOpen(false);
+          setDeleteConfirmation("");
+          setDeleteError("");
         }}
       >
-        <DialogContent className="max-w-[460px]">
-          <DialogHeader>
-            <DialogTitle>Delete your Centra data?</DialogTitle>
-            <DialogDescription>
-              This permanently deletes your Centra profile, wallets, transactions, goals, and saved chats. Your separate authentication-provider identity may remain, and signing in again may create a new empty Centra profile. This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-2 py-2">
-            <Label htmlFor="delete-account-confirmation">
-              Type <span className="font-extrabold text-error">DELETE</span> to confirm
-            </Label>
-            <Input
-              id="delete-account-confirmation"
-              value={deleteConfirmation}
-              onChange={(event) => setDeleteConfirmation(event.target.value)}
-              placeholder="DELETE"
-              autoComplete="off"
-              aria-describedby={deleteError ? "delete-account-error" : undefined}
-              aria-invalid={Boolean(deleteError)}
-            />
-            {deleteError ? (
-              <p id="delete-account-error" role="alert" className="text-xs font-semibold text-error">
-                {deleteError}
-              </p>
-            ) : null}
-          </div>
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDeleteOpen(false)} disabled={isDeleting}>
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={handleDeleteAccount}
-              disabled={deleteConfirmation.trim() !== "DELETE" || isDeleting}
-            >
-              {isDeleting ? "Deleting..." : "Delete data permanently"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        <p className="text-xs leading-relaxed text-on-surface-variant">
+          Your sign-in account may remain. Signing in again may create an empty Centra profile.
+        </p>
+        <div className="space-y-2">
+          <Label htmlFor="delete-account-confirmation">Type DELETE to confirm</Label>
+          <Input
+            id="delete-account-confirmation"
+            value={deleteConfirmation}
+            onChange={event => setDeleteConfirmation(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            disabled={isDeleting}
+            aria-invalid={Boolean(deleteError)}
+          />
+        </div>
+      </RemovalDialog>
     </div>
   );
 };
