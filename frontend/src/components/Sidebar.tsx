@@ -1,3 +1,4 @@
+import { usePrefetchGoals } from "@/hooks/use-budget-data";
 import { ChevronUp, LogOut, Settings } from "lucide-react";
 import { useRef, useState } from "react";
 import { CentraMark } from "./CentraBrand";
@@ -22,6 +23,7 @@ const NAV_ITEMS: NavItem[] = [
 
 const Sidebar = () => {
   const { logout, user } = useAuth();
+  const prefetchGoals = usePrefetchGoals();
   const desktopCollapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const mobileSidebarOpen = useUiStore((s) => s.mobileSidebarOpen);
@@ -148,6 +150,9 @@ const Sidebar = () => {
             <NavLink
               key={to}
               to={to}
+              onPointerEnter={to === "/goals" ? prefetchGoals : undefined}
+              onFocus={to === "/goals" ? prefetchGoals : undefined}
+              onPointerDown={to === "/goals" ? prefetchGoals : undefined}
               className={navLinkClass}
               aria-label={label} title={isCollapsed ? label : undefined}
               onClick={() => setMobileSidebarOpen(false)}

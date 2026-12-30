@@ -1,5 +1,6 @@
 import { selectTransactions } from "@/lib/wallet-activity";
 import {
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -53,15 +54,30 @@ export function useTransactions() {
   return useBudgetSnapshot(selectTransactions);
 }
 
-export function useGoals() {
-  const { user } = useAuth();
-  return useQuery({
-    queryKey: [...budgetQueryKeys.goals, user?.acc_id],
+function goalOptions(accountId: number | undefined) {
+  return queryOptions({
+    queryKey: [...budgetQueryKeys.goals, accountId],
     queryFn: ({ signal }) => fetchGoals(signal),
-    enabled: !!user,
+    enabled: accountId != null,
     staleTime: 30_000,
     gcTime: 30 * 60_000,
+    refetchOnMount: true,
   });
+}
+
+export function useGoals() {
+  const { user } = useAuth();
+  return useQuery(goalOptions(user?.acc_id));
+}
+
+export function usePrefetchGoals() {
+  const client = useQueryClient();
+  const { user } = useAuth();
+  return () => {
+    if (!user) return;
+    void import("../pages/SavingsGoals").catch(() => undefined);
+    void client.prefetchQuery(goalOptions(user.acc_id));
+  };
 }
 
 export function useChatHistory(enabled = true) {
