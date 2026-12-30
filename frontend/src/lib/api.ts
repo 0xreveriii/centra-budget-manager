@@ -6,10 +6,6 @@ import { getAccessToken, clearPersistedSession } from "./auth-client";
 
 const API_BASE = "/api";
 
-async function resolveToken(): Promise<string | null> {
-  return getAccessToken();
-}
-
 async function request<T>(
   endpoint: string,
   options: RequestInit = {},
@@ -31,7 +27,7 @@ async function request<T>(
     });
   };
 
-  let res = await send(await resolveToken());
+  let res = await send(await getAccessToken());
 
   if (res.status === 401) {
     clearPersistedSession();
@@ -165,11 +161,6 @@ export async function fetchBudgetSnapshot(signal: AbortSignal): Promise<BudgetSn
   return snapshot;
 }
 
-export async function fetchWallets(): Promise<Wallet[]> {
-  const res = await request<{ wallets: Wallet[] }>("/wallets");
-  return res.wallets;
-}
-
 export async function createWallet(data: {
   name: string;
   type: string;
@@ -207,7 +198,7 @@ export async function deleteWallet(
 // Goals
 // ──────────────────────────────────────────────
 
-export interface Goal {
+interface Goal {
   goal_id: number;
   title: string;
   category: string | null;
@@ -267,7 +258,7 @@ export async function deleteGoal(goal_id: number): Promise<{ success: boolean }>
 // Chat History
 // ──────────────────────────────────────────────
 
-export interface ChatMessageData {
+interface ChatMessageData {
   role: "user" | "assistant" | "system";
   content: string;
   created_at: string;

@@ -30,10 +30,7 @@ import {
   updateWallet,
   type Transaction,
   type Wallet,
-  type Goal,
 } from "@/lib/api";
-
-export { budgetQueryKeys } from "@/lib/budget-sync";
 
 function useBudgetSnapshot<T>(select: (data: BudgetSnapshot) => T, enabled = true) {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -106,7 +103,7 @@ export const useCreateGoal = () => useBudgetMutation(createGoal, "goals");
 export const useUpdateGoal = () => useBudgetMutation(updateGoal, "goals");
 export const useDeleteGoal = () => useBudgetMutation(deleteGoal, "goals");
 
-export type { Transaction, Wallet, Goal };
+export type { Transaction, Wallet };
 
 export function usePlan() {
   const { user } = useAuth();

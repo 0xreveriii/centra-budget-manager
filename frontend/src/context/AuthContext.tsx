@@ -7,22 +7,20 @@ import {
 } from "react";
 import {
   authClient,
-  persistSessionToken,
+  getAccessToken,
   clearPersistedSession,
   resetAuthSession,
-  requestPasswordReset as sendPasswordResetEmail,
   checkAuthAttemptAllowed,
 } from "../lib/auth-client";
 import { fetchCurrentUser, type UserProfile } from "../lib/api";
 
-export interface AuthResult {
+interface AuthResult {
   success: boolean;
   error?: string;
 }
 
 interface AuthContextType {
   user: UserProfile | null;
-  token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<AuthResult>;
@@ -32,7 +30,6 @@ interface AuthContextType {
     password: string,
   ) => Promise<AuthResult>;
   loginWithSocial: (provider: "google" | "apple") => Promise<AuthResult>;
-  requestPasswordReset: (email: string) => Promise<AuthResult>;
   logout: () => Promise<void>;
 }
 
@@ -44,20 +41,13 @@ export function useAuth() {
   return ctx;
 }
 
-async function syncLocalProfile(): Promise<{
-  user: UserProfile;
-  token: string;
-} | null> {
-  const token = await persistSessionToken();
-  if (!token) return null;
-
-  const user = await fetchCurrentUser();
-  return { user, token };
+async function syncLocalProfile(): Promise<UserProfile | null> {
+  if (!(await getAccessToken())) return null;
+  return fetchCurrentUser();
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -65,16 +55,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const synced = await syncLocalProfile();
         if (synced) {
-          setToken(synced.token);
-          setUser(synced.user);
+          setUser(synced);
           return;
         }
         clearPersistedSession();
-        setToken(null);
         setUser(null);
       } catch {
-        clearPersistedSession();
-        setToken(null);
         setUser(null);
         await resetAuthSession();
       } finally {
@@ -103,8 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!synced) {
         return { success: false, error: "Unable to establish session" };
       }
-      setToken(synced.token);
-      setUser(synced.user);
+      setUser(synced);
       return { success: true };
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Login failed";
@@ -143,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!synced) {
         return { success: false, error: "Unable to establish session" };
       }
-      if (synced.user.email.toLowerCase() !== email.toLowerCase()) {
+      if (synced.email.toLowerCase() !== email.toLowerCase()) {
         await resetAuthSession();
         return {
           success: false,
@@ -151,8 +136,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             "Registration succeeded but session could not be verified. Please sign in.",
         };
       }
-      setToken(synced.token);
-      setUser(synced.user);
+      setUser(synced);
       return { success: true };
     } catch (err: unknown) {
       const message =
@@ -165,7 +149,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     provider: "google" | "apple",
   ): Promise<AuthResult> {
     await resetAuthSession();
-    setToken(null);
     setUser(null);
 
     const { error } = await authClient.signIn.social({
@@ -182,36 +165,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: true };
   }
 
-  async function requestPasswordReset(email: string): Promise<AuthResult> {
-    const result = await sendPasswordResetEmail(email);
-    if (!result.success) {
-      return {
-        success: false,
-        error: result.error || "Failed to send reset email",
-      };
-    }
-    return { success: true };
-  }
-
   async function logout() {
-    setToken(null);
     setUser(null);
     await resetAuthSession();
   }
 
-  const isAuthenticated = Boolean(token && user);
+  const isAuthenticated = Boolean(user);
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        token,
         isAuthenticated,
         isLoading,
         login,
         register,
         loginWithSocial,
-        requestPasswordReset,
         logout,
       }}
     >

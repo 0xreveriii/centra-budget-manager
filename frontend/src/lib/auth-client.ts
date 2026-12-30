@@ -66,14 +66,6 @@ export async function getAccessToken(
   return null;
 }
 
-export async function persistSessionToken(): Promise<string | null> {
-  const token = await getAccessToken();
-  if (!token) {
-    inMemoryAccessToken = null;
-  }
-  return token;
-}
-
 export function clearPersistedSession(): void {
   inMemoryAccessToken = null;
 }
