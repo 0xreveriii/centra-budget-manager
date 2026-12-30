@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const publicDir = join(__dirname, '..', 'public');
-const imagesDir = join(publicDir, 'assets', 'images');
+const imagesDir = join(__dirname, '..', 'src', 'assets');
 
 async function buildFavicon(name, outName, size) {
   const input = join(imagesDir, name);
