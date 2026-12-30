@@ -3,7 +3,7 @@ import Sidebar from "./Sidebar";
 import { useUiStore } from "@/stores/ui-store";
 import { AddTransactionModal } from "./AddTransactionModal";
 import { TransferFundsModal } from "./TransferFundsModal";
-import { Plus, X } from "lucide-react";
+import { ArrowRightLeft, Banknote, Menu, Plus, ReceiptText, X } from "lucide-react";
 import { BudgetRealtimeSync } from "./BudgetRealtimeSync";
 
 interface LayoutProps {
@@ -28,7 +28,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             aria-label="Open navigation" onClick={() => { setFabOpen(false); setMobileSidebarOpen(true); }}
             className="size-11 text-on-surface-variant hover:bg-surface-container-high rounded-full flex items-center justify-center cursor-pointer"
           >
-            <span className="material-symbols-outlined">menu</span>
+            <Menu aria-hidden size={20} />
           </button>
           <h1 className="font-bold text-primary text-lg" style={{ fontFamily: "Inter, sans-serif", letterSpacing: "-0.3px" }}>
             centra
@@ -56,7 +56,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             className="group flex min-h-11 w-44 items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 text-left opacity-100 shadow-[0_10px_24px_rgba(15,23,42,0.1)] transition-[background-color,border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-outline hover:bg-surface-container-low hover:shadow-[0_14px_28px_rgba(15,23,42,0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30 active:translate-y-0"
           >
             <span className="text-sm font-extrabold text-on-surface">Add expenses</span>
-            <span className="material-symbols-outlined shrink-0 text-[23px] text-rose-600 transition-transform duration-200 group-hover:scale-110" aria-hidden="true">receipt_long</span>
+            <ReceiptText aria-hidden size={23} className="shrink-0 text-rose-600 transition-transform duration-200 group-hover:scale-110" />
           </button>
           <button
             type="button"
@@ -66,7 +66,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             className="group flex min-h-11 w-44 items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 text-left opacity-100 shadow-[0_10px_24px_rgba(15,23,42,0.1)] transition-[background-color,border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-outline hover:bg-surface-container-low hover:shadow-[0_14px_28px_rgba(15,23,42,0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/30 active:translate-y-0"
           >
             <span className="text-sm font-extrabold text-on-surface">Add income</span>
-            <span className="material-symbols-outlined shrink-0 text-[23px] text-emerald-600 transition-transform duration-200 group-hover:scale-110" aria-hidden="true">payments</span>
+            <Banknote aria-hidden size={23} className="shrink-0 text-emerald-600 transition-transform duration-200 group-hover:scale-110" />
           </button>
           <button
             type="button"
@@ -76,7 +76,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
             className="group flex min-h-11 w-44 items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2 text-left opacity-100 shadow-[0_10px_24px_rgba(15,23,42,0.1)] transition-[background-color,border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-outline hover:bg-surface-container-low hover:shadow-[0_14px_28px_rgba(15,23,42,0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30 active:translate-y-0"
           >
             <span className="text-sm font-extrabold text-on-surface">Add transfer</span>
-            <span className="material-symbols-outlined shrink-0 text-[23px] text-blue-600 transition-transform duration-200 group-hover:scale-110" aria-hidden="true">currency_exchange</span>
+            <ArrowRightLeft aria-hidden size={23} className="shrink-0 text-blue-600 transition-transform duration-200 group-hover:scale-110" />
           </button>
         </div>
 

@@ -1,5 +1,5 @@
 import { usePrefetchGoals } from "@/hooks/use-budget-data";
-import { ChevronUp, LogOut, Settings } from "lucide-react";
+import { CalendarDays, ChevronUp, LayoutDashboard, LogOut, Menu, PanelLeftClose, ReceiptText, Settings, Sparkles, Target, Wallet, X, type LucideIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { CentraMark } from "./CentraBrand";
 import { NavLink } from "react-router-dom";
@@ -8,17 +8,17 @@ import { useUiStore } from "@/stores/ui-store";
 
 interface NavItem {
   to: string;
-  icon: string;
+  icon: LucideIcon;
   label: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: "/dashboard", icon: "dashboard", label: "Dashboard" },
-  { to: "/transactions", icon: "receipt_long", label: "Transactions" },
-  { to: "/wallets", icon: "account_balance_wallet", label: "Wallets" },
-  { to: "/planner", icon: "calendar_month", label: "Planner" },
-  { to: "/goals", icon: "target", label: "Goals" },
-  { to: "/kwarta-ai", icon: "auto_awesome", label: "Kwarta AI" },
+  { to: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+  { to: "/transactions", icon: ReceiptText, label: "Transactions" },
+  { to: "/wallets", icon: Wallet, label: "Wallets" },
+  { to: "/planner", icon: CalendarDays, label: "Planner" },
+  { to: "/goals", icon: Target, label: "Goals" },
+  { to: "/kwarta-ai", icon: Sparkles, label: "Kwarta AI" },
 ];
 
 const Sidebar = () => {
@@ -103,7 +103,7 @@ const Sidebar = () => {
             <div className="relative flex h-7 w-7 shrink-0 translate-x-1 items-center justify-center overflow-hidden">
               <CentraMark hidden={btnHover} />
               {isCollapsed && btnHover && (
-                <span className="material-symbols-outlined absolute text-[22px] text-on-surface-variant">menu</span>
+                <Menu aria-hidden size={22} className="absolute text-on-surface-variant" />
               )}
             </div>
             <span
@@ -124,7 +124,7 @@ const Sidebar = () => {
               className="hidden md:flex w-10 h-10 shrink-0 items-center justify-center rounded-full
                          text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer ml-auto"
             >
-              <span className="material-symbols-outlined text-[22px]">menu_open</span>
+              <PanelLeftClose aria-hidden size={22} />
             </button>
           )}
 
@@ -134,7 +134,7 @@ const Sidebar = () => {
             aria-label="Close navigation" className="md:hidden w-10 h-10 shrink-0 flex items-center justify-center rounded-full
                        text-on-surface-variant hover:bg-surface-container-high transition-colors cursor-pointer ml-auto"
           >
-            <span className="material-symbols-outlined text-[22px]">close</span>
+            <X aria-hidden size={22} />
           </button>
         </div>
 
@@ -146,7 +146,7 @@ const Sidebar = () => {
             The aside's overflow:hidden clips the label as it narrows.
         ──────────────────────────────────────────────────────── */}
         <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 py-3 space-y-1">
-          {NAV_ITEMS.map(({ to, icon, label }) => (
+          {NAV_ITEMS.map(({ to, icon: Icon, label }) => (
             <NavLink
               key={to}
               to={to}
@@ -160,7 +160,7 @@ const Sidebar = () => {
               {/* Icon zone — w-10 h-10, always at x=8 (px-2 on nav).
                   Never shifts regardless of sidebar state. */}
               <span className="w-10 h-10 flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[20px]">{icon}</span>
+                <Icon aria-hidden size={19} />
               </span>
 
               {/* Label — layout collapses to 0 width when sidebar collapses */}
