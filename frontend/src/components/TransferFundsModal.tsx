@@ -1,3 +1,4 @@
+import { CircleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   useTransferFunds,
@@ -164,7 +165,7 @@ export function TransferFundsModal() {
         <form onSubmit={handleTransfer} noValidate className="space-y-3.5 px-5 py-4">
           {transferError && (
             <div className="flex items-center gap-2 rounded-2xl border border-error/20 bg-error-container/20 p-3 text-body-sm font-medium text-error">
-              <span className="material-symbols-outlined text-[18px]">error</span>
+              <CircleAlert aria-hidden size={18} />
               {transferError}
             </div>
           )}

@@ -1,3 +1,4 @@
+import { CircleAlert, CreditCard } from "lucide-react";
 import { TransactionIcon } from "@/components/TransactionIcon";
 import { dateKey, localDate } from "@/lib/planner";
 import { ReceiptScanner } from "./ReceiptScanner";
@@ -208,9 +209,7 @@ export function AddTransactionModal() {
         <DialogHeader className="border-b border-outline-variant/40 bg-surface-container-low px-5 py-4 text-left">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-inner">
-              <span className="material-symbols-outlined text-[20px]">
-                add_card
-              </span>
+              <CreditCard aria-hidden size={20} />
             </div>
             <div>
               <DialogTitle className="text-xl font-bold tracking-tight text-on-surface">
@@ -235,9 +234,7 @@ export function AddTransactionModal() {
           )}
           {addError && (
             <div className="flex items-center gap-2 rounded-2xl border border-error/20 bg-error-container/20 p-3 text-body-sm font-medium text-error">
-              <span className="material-symbols-outlined text-[18px]">
-                error
-              </span>
+              <CircleAlert aria-hidden size={18} />
               {addError}
             </div>
           )}
