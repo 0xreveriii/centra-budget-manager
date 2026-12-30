@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const positiveAmount = z.coerce.number().positive('Amount must be greater than 0');
+const goalAmount = positiveAmount.max(9999999999.99).multipleOf(0.01);
 const idFromBody = z.coerce.number().int().positive();
 
 export const accountUpdateSchema = z.object({
@@ -90,7 +91,7 @@ export const deleteWalletSchema = z.object({
 
 export const createGoalSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(150),
-  target_amount: positiveAmount,
+  target_amount: goalAmount,
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Deadline must use YYYY-MM-DD').optional(),
   category: z.string().trim().max(100).optional(),
   priority: z.coerce.number().int().min(1).max(5).optional(),
@@ -99,16 +100,21 @@ export const createGoalSchema = z.object({
 
 export const updateGoalSchema = z.object({
   goal_id: idFromBody,
-  add_amount: positiveAmount.optional(),
+  add_amount: goalAmount.optional(),
+  wallet_id: idFromBody.optional(),
+  expected_amount: z.number().nonnegative().max(9999999999.99).multipleOf(0.01).optional(),
   note: z.string().trim().max(500).optional(),
   title: z.string().trim().min(1, 'Title is required').max(150).optional(),
-  target_amount: positiveAmount.optional(),
+  target_amount: goalAmount.optional(),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Deadline must use YYYY-MM-DD').nullable().optional(),
   category: z.string().trim().max(100).optional(),
   priority: z.coerce.number().int().min(1).max(5).optional(),
 }).refine(
   (value) => value.add_amount !== undefined || value.title !== undefined || value.target_amount !== undefined || value.deadline !== undefined || value.category !== undefined || value.priority !== undefined,
   { message: 'Provide a contribution or at least one goal field to update.' },
+).refine(
+  value => value.add_amount === undefined || (value.wallet_id != null && value.expected_amount != null),
+  { message: 'Choose a source wallet and refresh your goal before adding savings.' },
 );
 
 export const deleteGoalSchema = z.object({
