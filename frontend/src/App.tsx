@@ -9,15 +9,16 @@ import {
 import { lazy, Suspense, useEffect } from "react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { useUiStore } from "@/stores/ui-store";
-import Layout from "./components/Layout";
-import LandingPage from "./pages/LandingPage";
-import ForgotPasswordPage from "./pages/ForgotPasswordPage";
-import ResetPasswordPage from "./pages/ResetPasswordPage";
-import LoginPage from "./pages/LoginPage";
-import RegisterPage from "./pages/RegisterPage";
-import { PrivacyPage, TermsPage } from "./pages/LegalPage";
 import { PageSkeleton, type PageSkeletonVariant } from "@/components/PageSkeleton";
 
+const Layout = lazy(() => import("./components/Layout"));
+const LandingPage = lazy(() => import("./pages/LandingPage"));
+const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const PrivacyPage = lazy(() => import("./pages/LegalPage").then(({ PrivacyPage }) => ({ default: PrivacyPage })));
+const TermsPage = lazy(() => import("./pages/LegalPage").then(({ TermsPage }) => ({ default: TermsPage })));
 const Planner = lazy(() => import("./pages/Planner"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Settings = lazy(() => import("./pages/Settings"));
@@ -35,7 +36,6 @@ function getProtectedSkeletonVariant(pathname: string): PageSkeletonVariant {
   return "dashboard";
 }
 
-// Wrapper that redirects to /login if not authenticated
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
@@ -86,8 +86,7 @@ function AppRoutes() {
   const { isAuthenticated } = useAuth();
 
   return (
-    <>
-      <ResetTokenRedirect />
+    <Suspense fallback={<div role="status" className="grid min-h-screen place-items-center text-sm text-on-surface-variant">Loading Centra…</div>}>
       <Routes>
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -128,7 +127,7 @@ function AppRoutes() {
           }
         />
       </Routes>
-    </>
+    </Suspense>
   );
 }
 
@@ -155,6 +154,7 @@ function App() {
   return (
     <Router>
       <ScrollToTop />
+      <ResetTokenRedirect />
       <AuthProvider>
         <ThemeInit />
         <AppRoutes />
