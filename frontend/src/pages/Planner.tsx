@@ -1,7 +1,9 @@
+import { TransactionIcon } from "@/components/TransactionIcon";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { BellRing, ChevronLeft, ChevronRight, Pencil, Plus, Repeat2, Sparkles, Trash2 } from "lucide-react";
+import { BellRing, ChevronLeft, ChevronRight, Plus, Repeat2, Sparkles, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { FinanceSummary } from "@/components/FinanceSummary";
 import { useMonthlyPlan } from "@/components/PlanSummary";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { useSavePlan } from "@/hooks/use-budget-data";
@@ -14,10 +16,11 @@ type Editor =
   | { kind: "pay"; bill: Bill }
   | { kind: "remove"; name: string; action: PlannerAction };
 
-const card = "min-w-0 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 shadow-sm sm:p-6";
-const button = "inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-primary px-3 py-2 text-sm font-bold text-on-primary disabled:opacity-50";
-const field = "mt-1 block h-11 w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 text-base font-medium text-on-surface";
-const icon = "inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container-low";
+const card = "min-w-0 rounded-[18px] border border-outline-variant/60 bg-surface-container-lowest p-4 sm:px-5";
+const link = "inline-flex min-h-10 items-center gap-1 text-[13px] font-semibold pointer-coarse:min-h-11 text-emerald-800 hover:underline dark:text-emerald-300";
+const button = "inline-flex min-h-10 items-center justify-center gap-1 rounded-full bg-on-surface px-3 py-2 text-sm font-semibold text-surface-container-lowest disabled:opacity-50";
+const field = "mt-1 block h-11 md:pointer-fine:h-9 w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 text-base md:text-sm font-medium text-on-surface";
+const icon = "inline-flex size-10 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-xl text-on-surface-variant hover:bg-surface-container-low";
 
 export default function Planner() {
   const { summary, today, plan, transactions, wallets } = useMonthlyPlan();
@@ -54,88 +57,83 @@ export default function Planner() {
   const { available, reserved, daily, days, bills } = summary;
   const shortage = Math.max(0, reserved - available);
   return (
-    <div className="space-y-5 text-on-surface">
+    <div className="space-y-4 text-on-surface">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-h1 text-h1">Planner</h1>
-        <Link to="/kwarta-ai" className="flex items-center gap-2 text-sm font-semibold text-primary"><Sparkles size={16} /> My monthly insights</Link>
+        <Link to="/kwarta-ai" className={link}><Sparkles size={16} /> Monthly insights</Link>
       </header>
-      <section className="rounded-2xl bg-linear-to-br from-[#003527] to-[#09664d] p-6 text-white">
-        <div className="grid items-center gap-5 lg:grid-cols-2">
-          <div>
-            <h2 className="text-sm font-semibold text-emerald-100">Safe to spend today</h2>
-            <div className="my-1 text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">{money(daily)}</div>
-            <p className="text-sm text-emerald-100">Daily estimate for {days} days, including today</p>
-          </div>
-          <dl className="space-y-2 rounded-xl bg-white/10 p-4 text-sm">
-            <div className="flex flex-wrap justify-between gap-2"><dt>Active balances</dt><dd>{money(available)}</dd></div>
-            <div className="flex flex-wrap justify-between gap-2"><dt>Unpaid bills through month-end</dt><dd>−{money(reserved)}</dd></div>
-            <div className="flex flex-wrap justify-between gap-2 border-t border-white/25 pt-2 font-bold"><dt>{shortage ? "Shortfall" : "Left this month"}</dt><dd>{money(Math.abs(available - reserved))}</dd></div>
-          </dl>
+      <FinanceSummary
+        label="Safe to spend today"
+        value={money(daily)}
+        caption={days === 1 ? "Last day of the month" : days + " days left in " + localDate(today).toLocaleDateString("en-US", { month: "long" })}
+      >
+        <div><dt>Active wallets</dt><dd>{money(available)}</dd></div>
+        <div><dt>Unpaid bills this month</dt><dd>−{money(reserved)}</dd></div>
+        <div className={"border-t border-outline-variant/60 pt-3 " + (shortage ? "text-error" : "")}>
+          <dt>{shortage ? "Shortfall" : "Left this month"}</dt><dd>{money(Math.abs(available - reserved))}</dd>
         </div>
-        <p className="mt-4 text-xs text-emerald-100">Includes overdue bills and scheduled repeats. Category limits and savings goals don't reserve funds.</p>
-      </section>
+      </FinanceSummary>
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         <section className={card}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-bold">Monthly budgets</h2>
-            {remaining.length > 0 && <button className={button} onClick={() => openEditor({ kind: "budget" })}><Plus size={16} /> Set limit</button>}
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <h2 className="text-lg font-semibold tracking-tight">Monthly budgets</h2>
+            {remaining.length > 0 && <button className={link} onClick={() => openEditor({ kind: "budget" })}><Plus size={16} /> Set limit</button>}
           </div>
-          <div className="my-4 flex items-center justify-between rounded-xl bg-surface-container-low">
+          <div className="flex items-center text-[13px] text-on-surface-variant">
+            <span className="mr-auto">{monthName}</span>
             <button aria-label="Previous month" className={icon} disabled={month === "2000-01"} onClick={() => setMonthChoice(shiftMonth(month, -1))}><ChevronLeft size={17} /></button>
-            <strong className="text-sm">{monthName}</strong>
             <button aria-label="Next month" className={icon} disabled={month === "2099-12"} onClick={() => setMonthChoice(shiftMonth(month, 1))}><ChevronRight size={17} /></button>
           </div>
-          <p className="text-sm text-on-surface-variant">Track expenses across all wallets. Alerts appear at 80% and 100% of each limit.</p>
           {!limits.length && <p className="py-8 text-center text-sm text-on-surface-variant">No limits set for {monthName}.</p>}
           {limits.map(limit => (
-            <div key={limit.category} className="mt-5">
-              <div className="flex items-center justify-between">
-                <strong className="capitalize">{limit.category}</strong>
-                <div>
-                  <button className={icon} aria-label={"Edit " + limit.category} onClick={() => openEditor({ kind: "budget", limit })}><Pencil size={15} /></button>
-                  <button className={icon} aria-label={"Remove " + limit.category} onClick={() => openEditor({ kind: "remove", name: limit.category + " limit", action: { action: "removeBudget", category: limit.category, month } })}><Trash2 size={15} /></button>
-                </div>
-              </div>
-              <div className="my-2 h-2 overflow-hidden rounded-full bg-surface-container-high">
-                <div className={"h-full rounded-full " + (limit.ratio >= 1 ? "bg-error" : limit.ratio >= 0.8 ? "bg-amber-500" : "bg-primary")} style={{ width: Math.min(100, limit.ratio * 100) + "%" }} />
-              </div>
-              <div className="flex flex-wrap justify-between gap-1 text-sm">
-                <span>{money(limit.spent)} of {money(limit.limit)}</span>
-                <strong className={limit.ratio >= 1 ? "text-error" : "text-on-surface"}>
+            <button key={limit.category} className="group block w-full rounded-lg py-3 text-left" aria-label={"Edit " + limit.category + " budget"} onClick={() => openEditor({ kind: "budget", limit })}>
+              <span className="flex flex-wrap items-center justify-between gap-1">
+                <span className="flex items-center gap-2 text-sm font-semibold capitalize group-hover:underline"><TransactionIcon category={limit.category} compact />{limit.category}</span>
+                <span className={"text-xs " + (limit.ratio >= 1 ? "text-error" : limit.ratio >= 0.8 ? "text-amber-700 dark:text-amber-300" : "text-on-surface-variant")}>
                   {limit.ratio >= 0.8 && <BellRing size={14} className="mr-1 inline" />}
                   {limit.ratio > 1 ? money(limit.spent - limit.limit) + " over" : limit.ratio === 1 ? "Limit reached" : Math.floor(limit.ratio * 100) + "% used"}
-                </strong>
-              </div>
-            </div>
+                </span>
+              </span>
+              <span className="mt-3 block h-1.5 overflow-hidden rounded-full bg-on-surface/6">
+                <span className={"block h-full rounded-full " + (limit.ratio >= 1 ? "bg-error" : limit.ratio >= 0.8 ? "bg-amber-500" : "bg-[#25846e] dark:bg-emerald-400")} style={{ width: Math.min(100, limit.ratio * 100) + "%" }} />
+              </span>
+              <span className="mt-1.5 block text-xs text-on-surface-variant">{money(limit.spent)} of {money(limit.limit)}</span>
+            </button>
           ))}
         </section>
 
         <section className={card}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-bold">Bills & subscriptions</h2>
-            <button className={button} onClick={() => openEditor({ kind: "bill" })}><Plus size={16} /> Add bill</button>
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <h2 className="text-lg font-semibold tracking-tight">Bills &amp; subscriptions</h2>
+            <button className={link} onClick={() => openEditor({ kind: "bill" })}><Plus size={16} /> Add bill</button>
           </div>
-          <p className="my-4 text-sm text-on-surface-variant">Reminders appear here and on your dashboard seven days before each due date.</p>
+          <p className="flex h-10 items-center text-[13px] text-on-surface-variant">{bills.length} recurring {bills.length === 1 ? "bill" : "bills"}</p>
           {!bills.length && <div className="py-8 text-center text-sm text-on-surface-variant"><Repeat2 className="mx-auto mb-2" /> Add a recurring bill to reserve its cost.</div>}
           {bills.map(bill => (
-            <div key={bill.id} className="border-t border-outline-variant/60 py-4">
-              <div className="flex flex-wrap justify-between gap-2 font-bold [overflow-wrap:anywhere]">
-                <span>{bill.name}</span><span>{format(Number(bill.amount))}</span>
-              </div>
-              <p className={"mt-1 text-sm " + (bill.due < today ? "text-error" : bill.soon ? "font-bold text-primary" : "text-on-surface-variant")}>
-                {bill.soon && <BellRing size={14} className="mr-1 inline" />}
-                {bill.due < today ? "Overdue since " + dayLabel(bill.due) : bill.due === today ? "Due today" : "Due " + dayLabel(bill.due)} · {bill.frequency}
-              </p>
-              <div className="mt-2 flex items-center">
-                <button className="mr-auto rounded-xl bg-surface-container-low px-3 py-2 text-sm font-semibold text-primary" onClick={() => openEditor({ kind: "pay", bill })}>Mark paid</button>
-                <button className={icon} aria-label={"Edit " + bill.name} onClick={() => openEditor({ kind: "bill", bill })}><Pencil size={15} /></button>
-                <button className={icon} aria-label={"Remove " + bill.name} onClick={() => openEditor({ kind: "remove", name: bill.name, action: { action: "removeBill", id: bill.id } })}><Trash2 size={15} /></button>
-              </div>
-            </div>
+            <button key={bill.id} className="group flex w-full items-center gap-3 rounded-xl py-4 text-left text-sm" onClick={() => openEditor({ kind: "bill", bill })}>
+              <time dateTime={bill.due} className="flex size-11 shrink-0 flex-col items-center justify-center rounded-xl bg-on-surface/5 text-xs text-on-surface-variant">
+                {localDate(bill.due).toLocaleDateString("en-US", { month: "short" })}
+                <strong className="text-base leading-5 text-on-surface">{localDate(bill.due).getDate()}</strong>
+              </time>
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <span className="font-semibold group-hover:underline">{bill.name}</span>
+                <span className={"mt-1 block text-xs " + (bill.due < today ? "text-error" : bill.soon ? "text-primary" : "text-on-surface-variant")}>
+                  {bill.soon && <BellRing size={13} className="mr-1 inline" />}
+                  {bill.due < today ? "Overdue" : bill.due === today ? "Due today" : "Due " + dayLabel(bill.due)} · {bill.frequency}
+                </span>
+              </span>
+              <span className="max-w-[42%] font-semibold [overflow-wrap:anywhere]">{format(Number(bill.amount))}</span>
+              <ChevronRight className="shrink-0 text-on-surface-variant" size={15} />
+            </button>
           ))}
         </section>
       </div>
+      <details className="text-xs leading-6 text-on-surface-variant">
+        <summary className="w-fit cursor-pointer">How the daily allowance and reminders work</summary>
+        <p>We subtract overdue and upcoming bills through month-end from active balances and divide by the days left, including today. Budgets and goals don’t reserve funds.</p>
+        <p>Budget alerts appear at 80% and 100%. Bill reminders start seven days before each due date.</p>
+      </details>
       <Dialog open={!!editor} onOpenChange={open => { if (!open && !save.isPending) setEditor(null); }}>
         {editor && <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto">
           <DialogTitle className="pr-8 text-xl font-bold">{editor.kind === "budget" ? "Set monthly limit" : editor.kind === "bill" ? "Recurring bill" : editor.kind === "pay" ? "Mark paid" : "Remove " + editor.name + "?"}</DialogTitle>
@@ -167,6 +165,15 @@ export default function Planner() {
             {save.error && <p role="alert" className="text-error">{save.error.message}</p>}
             <button type="submit" disabled={save.isPending} className={button + " w-full"}>{save.isPending ? "Saving…" : editor.kind === "remove" ? "Remove" : editor.kind === "pay" ? "Confirm payment record" : "Save"}</button>
           </form>
+          {editor.kind === "budget" && editor.limit && (
+            <button disabled={save.isPending} className="min-h-10 text-sm text-error" onClick={() => openEditor({ kind: "remove", name: editor.limit!.category + " limit", action: { action: "removeBudget", category: editor.limit!.category, month } })}>Remove limit</button>
+          )}
+          {editor.kind === "bill" && editor.bill && (
+            <div className="flex justify-between">
+              <button disabled={save.isPending} className={link} onClick={() => openEditor({ kind: "pay", bill: editor.bill! })}>Mark paid</button>
+              <button disabled={save.isPending} className="flex items-center gap-2 text-sm text-error" onClick={() => openEditor({ kind: "remove", name: editor.bill!.name, action: { action: "removeBill", id: editor.bill!.id } })}><Trash2 size={15} /> Remove bill</button>
+            </div>
+          )}
         </DialogContent>}
       </Dialog>
     </div>

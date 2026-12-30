@@ -33,21 +33,21 @@ export function PlanSummary() {
     ...reminders.map(b => b.name + (b.due < today ? " overdue" : b.due === today ? " due today" : " due " + dayLabel(b.due))),
   ];
   return (
-    <Link to="/planner" className="flex flex-wrap items-center gap-4 rounded-2xl border border-outline-variant bg-surface-container-lowest p-5 text-on-surface shadow-sm hover:border-primary">
+    <Link to="/planner" className="flex flex-wrap items-center gap-2 rounded-2xl sm:gap-4 border border-outline-variant bg-surface-container-lowest px-4 py-3 text-on-surface shadow-sm hover:border-primary">
       <CalendarDays size={22} className="text-primary" />
-      <div className="flex-1 min-w-44">
-        <div className="text-sm font-semibold">Safe to spend today · All active wallets</div>
+      <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-2rem)]">
+        <div className="text-sm font-semibold">Safe to spend today<span className="sr-only sm:not-sr-only"> · All active wallets</span></div>
         <div className="text-xl font-bold text-primary">{format(daily / 100)}</div>
         <p className="text-xs text-on-surface-variant">{days} days left this month · {format(reserved / 100)} reserved for bills</p>
       </div>
       {messages.length > 0 && (
-        <div role="status" className="flex min-w-0 items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">
+        <div role="status" className="flex min-w-0 items-center gap-2 rounded-xl bg-amber-50 px-2.5 py-2 text-xs font-semibold text-amber-900 max-sm:max-w-[68%] dark:bg-amber-950 dark:text-amber-200">
           <BellRing size={17} className="shrink-0" />
           <span className="truncate first-letter:uppercase">{messages[0]}</span>
           {messages.length > 1 && <span>+{messages.length - 1}</span>}
         </div>
       )}
-      <span className="flex items-center gap-1 text-sm font-bold text-primary">Planner <ArrowUpRight size={16} /></span>
+      <span className="ml-auto flex items-center gap-1 text-[13px] font-semibold text-primary">Planner <ArrowUpRight size={16} /></span>
     </Link>
   );
 }

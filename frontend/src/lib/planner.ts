@@ -50,7 +50,7 @@ export function dueDate(bill: Bill, index = bill.occurrence) {
 
 export const cents = (value: string | number) => Math.round(Number(value) * 100);
 
-export function spendingByCategory(transactions: Transaction[], month: string, through = 31) {
+function spendingByCategory(transactions: Transaction[], month: string, through = 31) {
   const amounts = new Map<Category, number>();
   for (const tx of transactions) {
     if (tx.type !== "Expense") continue;
