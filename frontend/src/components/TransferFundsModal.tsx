@@ -146,11 +146,11 @@ export function TransferFundsModal() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
-        className="max-w-[448px] gap-0 overflow-hidden p-0 shadow-2xl"
+        className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-[448px] gap-0 overflow-y-auto p-0 shadow-2xl"
         showCloseButton={false}
         onInteractOutside={(event) => event.preventDefault()}
       >
-        <DialogHeader className="border-b border-outline-variant/40 bg-surface-container-low p-6 pb-5 text-left">
+        <DialogHeader className="border-b border-outline-variant/40 bg-surface-container-low px-5 py-4 text-left">
           <div>
             <DialogTitle className="text-xl font-bold tracking-tight text-on-surface">
               Transfer Funds
@@ -161,7 +161,7 @@ export function TransferFundsModal() {
           </div>
         </DialogHeader>
 
-        <form onSubmit={handleTransfer} noValidate className="space-y-4 p-6">
+        <form onSubmit={handleTransfer} noValidate className="space-y-3.5 px-5 py-4">
           {transferError && (
             <div className="flex items-center gap-2 rounded-2xl border border-error/20 bg-error-container/20 p-3 text-body-sm font-medium text-error">
               <span className="material-symbols-outlined text-[18px]">error</span>
