@@ -34,7 +34,7 @@ A full-stack personal finance app that helps users track wallets, transactions, 
 * **Neon Auth integration:** Email/password sign-up, Google OAuth, password reset flows, and JWT-based API protection—with local `accounts` profiles auto-linked to Neon Auth identities on first login.
 * **Financial dashboard:** Real-time overview of wallet balances, recent transactions, and savings goal progress in a responsive React SPA.
 * **Multi-wallet transactions:** Income, expense, and transfer operations with balance calculations derived from transaction history. Full search, type filter, wallet filter, and pagination managed via Zustand.
-* **Savings goals:** Goal creation, contributions, deadlines, category tags, priority levels, and progress tracking with per-goal contribution history rendered via `GoalCard`.
+* **Savings goals** show how much came from each wallet. A deposit reduces the available wallet balance and increases goal progress without counting as an expense. Removing a goal releases linked deposits to their original wallets. Earlier manual savings have no source wallet and never affect wallet balances.
 * **Kwarta AI:** Server-side SSE streaming chat that injects the user's real-time transactions, wallets, and goals into the system prompt. Supports inline chart tags (`[CHART:INCOME]`, `[CHART:EXPENSE]`) that the frontend renders as visual summaries. Responses are persisted to `ai_chats` and rendered with full Markdown (lists, bold, tables) via `react-markdown`.
 * **Dark / Light mode:** Persistent theme toggle powered by Zustand (`centra-ui` key in `localStorage`), toggling `dark` class on `<html>` and swapping favicons at runtime.
 * **Settings** include theme and contrast preferences, currency display, CSV export, legal pages, and a confirmation step for deleting Centra data. Deleting this data can leave the Neon Auth identity in place.
@@ -85,9 +85,11 @@ Neon hosts both application data (`public` schema) and auth data (`neon_auth` sc
 | :--- | :--- |
 | `accounts` | User profile (username, email, avatar, bio, phone, `neon_auth_id`) |
 | `wallets` | Cash / bank / e-wallet accounts with computed balances |
-| `transactions` | Income, expense, and transfer records |
+| `transactions` | Income, expenses and transfers. A nullable `savings_goal_id` links a deposit to its goal. |
 | `goals` | Savings targets with category, priority, status, and metadata |
-| `goal_contributions` | Contribution history per goal |
+| `goal_contributions` | Contribution amounts and optional notes per goal |
+| `monthly_budgets` | Category spending limits for each month |
+| `recurring_bills` | Reminder schedules and payment versions |
 | `ai_chats` | Persisted Kwarta AI messages per user |
 | `neon_auth.*` | Managed by Neon Auth (users, sessions, OAuth) |
 
@@ -136,8 +138,9 @@ Neon hosts both application data (`public` schema) and auth data (`neon_auth` sc
 
    This starts the Vite frontend. To run the app through Vercel's local runtime, including local serverless functions, use `npm run vercel-dev`.
 
-5. **Run the frontend checks** with Node.js 24 from the repository root.
+5. **Run the API validation and frontend checks** with Node.js 24 from the repository root.
    ```bash
+   node --test tests/*.test.mjs
    npm test --prefix frontend
    npm run lint --prefix frontend
    ```
@@ -160,7 +163,8 @@ Neon hosts both application data (`public` schema) and auth data (`neon_auth` sc
 ```text
 centra-budget-manager/
 ├── api/                    # Vercel handlers, authentication, validation and database access
-├── server/                 # Shared HTTP types
+├── server/                 # Shared HTTP types and wallet balance queries
+├── tests/                  # API request validation tests
 ├── frontend/
 │   ├── public/             # Files served directly by Vite
 │   ├── scripts/            # Node tests and favicon generation
