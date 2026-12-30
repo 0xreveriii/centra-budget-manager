@@ -383,13 +383,11 @@ const Dashboard = () => {
 
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
         {metrics.map(({ label, amount, Icon, detail, color }, index) => (
-          <div key={label} className={`min-w-0 rounded-2xl border p-3 shadow-sm [overflow-wrap:anywhere] sm:p-4 ${index === 0
+          <div key={label} className={`relative isolate min-w-0 overflow-hidden rounded-2xl border p-3 shadow-sm [overflow-wrap:anywhere] sm:p-4 ${index === 0
             ? "border-transparent bg-linear-to-br from-[#003527] to-[#09664d] text-white"
             : "border-outline-variant bg-surface-container-lowest text-on-surface"}`}>
-            <div className="flex items-center justify-between gap-1 text-[13px] font-semibold sm:text-sm">
-              {label}
-              <Icon className={color + " shrink-0"} size={19} aria-hidden />
-            </div>
+            <Icon aria-hidden strokeWidth={1.45} className={color + " pointer-events-none absolute -right-2 top-1/2 -z-10 size-20 -translate-y-1/2 -rotate-12 opacity-[0.09] sm:size-28 dark:opacity-[0.13]"} />
+            <div className="text-[13px] font-semibold sm:text-sm">{label}</div>
             <div className="my-1 text-lg font-bold sm:my-2 tracking-tight tabular-nums sm:text-2xl">
               {formatCurrency(amount)}
             </div>
