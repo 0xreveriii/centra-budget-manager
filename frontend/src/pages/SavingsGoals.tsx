@@ -1,8 +1,12 @@
+import { isWalletActive } from "@/lib/wallet-activity";
+import { Link } from "react-router-dom";
+import { RemovalDialog } from "@/components/RemovalDialog";
+import { cents } from "@/lib/planner";
 import React, { useMemo, useState } from "react";
 import GoalCard from "../components/GoalCard";
 import { BalanceAmount } from "@/components/FinanceSummary";
 import { Plus } from "lucide-react";
-import { useGoals, useCreateGoal, useUpdateGoal, useDeleteGoal } from "../hooks/use-budget-data";
+import { useWallets, useTransactions, useGoals, useCreateGoal, useUpdateGoal, useDeleteGoal } from "../hooks/use-budget-data";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -50,6 +54,7 @@ function validatePositiveAmount(value: string, label: string) {
   if (!value.trim()) return `Enter the ${label}.`;
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount <= 0) return `Enter a ${label} greater than zero.`;
+  if (amount > 9999999999.99 || cents(amount) / 100 !== amount) return "Use up to 10 whole digits and two decimal places.";
   return "";
 }
 
@@ -89,6 +94,12 @@ const SavingsGoals: React.FC = () => {
   const [editingGoalId,    setEditingGoalId]       = useState<number | null>(null);
   const [contributeAmount, setContributeAmount]   = useState("");
   const [contributeNote,   setContributeNote]     = useState("");
+  const [walletId, setWalletId] = useState("");
+  const walletQuery = useWallets(isContributeOpen || isGoalViewOpen);
+  const activeWallets = walletQuery.data?.filter(isWalletActive) ?? [];
+  const source = walletId ? activeWallets.find(wallet => String(wallet.wallet_id) === walletId)
+    : activeWallets.length === 1 ? activeWallets[0] : undefined;
+  const activity = useTransactions(isGoalViewOpen);
   const [contributionError, setContributionError] = useState("");
 
   // ── Delete Confirm State ──
@@ -96,6 +107,10 @@ const SavingsGoals: React.FC = () => {
 
   const selectedGoal = goals.find((goal) => goal.goal_id === selectedGoalId) ?? null;
 
+  const available = source ? cents(source.calculated_balance) : 0;
+  const remainingCents = selectedGoal ? Math.max(0, cents(selectedGoal.target_amount) - cents(selectedGoal.current_amount)) : 0;
+  const maximum = Math.min(available, remainingCents);
+  const deposit = cents(contributeAmount);
   const { totalSavings, totalTarget, completedGoals, upcomingGoal, totalMonthlyNeeded } = useMemo(() => {
     let totalSavings = 0, totalTarget = 0, completedGoals = 0, totalMonthlyNeeded = 0;
     let upcomingGoal: typeof goals[number] | undefined;
@@ -195,8 +210,10 @@ const SavingsGoals: React.FC = () => {
 
   const handleContribute = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedGoalId) return;
-    const amountError = validatePositiveAmount(contributeAmount, "contribution amount");
+    if (!selectedGoal || !source || updateGoalMut.isPending) return;
+    const amountError = validatePositiveAmount(contributeAmount, "contribution amount") ||
+      (deposit > available ? "This wallet has insufficient funds." :
+        deposit > remainingCents ? "Enter no more than the remaining goal amount." : "");
     setContributionError(amountError);
     if (amountError) {
       document.getElementById("contribute-amount")?.focus();
@@ -204,8 +221,10 @@ const SavingsGoals: React.FC = () => {
     }
 
     updateGoalMut.mutate(
-      { goal_id: selectedGoalId, add_amount: Number(contributeAmount), note: contributeNote },
+      { goal_id: selectedGoal.goal_id, add_amount: Number(contributeAmount), note: contributeNote,
+        wallet_id: source.wallet_id, expected_amount: Number(selectedGoal.current_amount) },
       {
+        onError: error => setContributionError(error.message),
         onSuccess: () => {
           setIsContributeOpen(false);
           setContributeAmount("");
@@ -217,6 +236,7 @@ const SavingsGoals: React.FC = () => {
   };
 
   const handleDelete = (id: number) => {
+    deleteGoalMut.reset();
     setDeleteGoalId(id);
   };
 
@@ -234,6 +254,9 @@ const SavingsGoals: React.FC = () => {
   const openContribute = (id: number) => {
     setSelectedGoalId(id);
     setContributionError("");
+    setWalletId("");
+    setContributeAmount("");
+    setContributeNote("");
     setIsContributeOpen(true);
   };
 
@@ -597,6 +620,25 @@ const SavingsGoals: React.FC = () => {
                 </dl>
               </div>
 
+              {currentAmount > 0 && (
+                <div className="space-y-2 text-sm">
+                  <h3 className="font-semibold">Saved from</h3>
+                  {activity.isPending ? <p role="status">Loading deposits…</p> : activity.isError ? <p>Couldn’t load deposits.</p> : (() => {
+                    const deposits = activity.data.filter(tx => tx.savings_goal_id === selectedGoal.goal_id);
+                    const manual = cents(currentAmount) - deposits.reduce((sum, tx) => sum + cents(tx.amount), 0);
+                    return <ul className="max-h-40 divide-y divide-outline-variant/50 overflow-auto">
+                      {deposits.map(tx => <li key={tx.trans_id} className="flex items-center justify-between gap-3 py-2">
+                        <div className="min-w-0">
+                          <p className="truncate">{tx.wallet_type}</p>
+                          <p className="text-xs text-on-surface-variant">{new Date(tx.dateoftrans).toLocaleDateString("en-PH", { dateStyle: "medium" })}</p>
+                        </div>
+                        <strong>{formatCurrency(Number(tx.amount))}</strong>
+                      </li>)}
+                      {manual > 0 && <li className="flex justify-between gap-2 py-2"><span>Earlier manual savings</span><strong>{formatCurrency(manual / 100)}</strong></li>}
+                    </ul>;
+                  })()}
+                </div>
+              )}
               <DialogFooter className="-mx-5 -mb-5 grid grid-cols-2 gap-0 border-t border-outline-variant/40 sm:grid-cols-2">
                 <button
                   type="button"
@@ -625,23 +667,43 @@ const SavingsGoals: React.FC = () => {
       <Dialog
         open={isContributeOpen}
         onOpenChange={(open) => {
+          if (updateGoalMut.isPending) return;
           setIsContributeOpen(open);
           if (!open) setContributionError("");
         }}
       >
         <DialogContent
+          showCloseButton={!updateGoalMut.isPending}
           className="max-h-[90dvh] w-[calc(100%-1.5rem)] overflow-y-auto p-5 sm:max-w-[420px]"
           onPointerDownOutside={(event) => event.preventDefault()}
         >
           <form onSubmit={handleContribute} noValidate>
             <DialogHeader>
               <DialogTitle>Add savings</DialogTitle>
-              <DialogDescription className="[overflow-wrap:anywhere]">{selectedGoal?.title} · This tracks your savings without moving wallet funds.</DialogDescription>
+              <DialogDescription className="[overflow-wrap:anywhere]">{selectedGoal?.title} · {formatCurrency(remainingCents / 100)} left to save</DialogDescription>
             </DialogHeader>
 
             <div className="grid gap-4 py-4">
               <div className="space-y-1.5">
+                <Label htmlFor="source-wallet">From wallet</Label>
+                {!walletQuery.data ? <p role="status" className="text-sm">{walletQuery.isError ? "Wallets unavailable. Retry the refresh." : "Loading wallets…"}</p>
+                  : !activeWallets.length ? <Link to="/wallets" className="block text-sm font-semibold text-primary underline">Add or activate a wallet to start saving</Link>
+                  : <select id="source-wallet" required value={source?.wallet_id ?? ""}
+                      onChange={event => { setWalletId(event.target.value); setContributionError(""); }}
+                      className="block h-11 w-full min-w-0 truncate rounded-xl border border-outline-variant bg-surface-container-lowest px-3 text-sm">
+                      <option value="" disabled>Choose a wallet</option>
+                      {activeWallets.map(wallet => <option key={wallet.wallet_id} value={wallet.wallet_id}>
+                        {wallet.name} · {formatCurrency(Number(wallet.calculated_balance))}
+                      </option>)}
+                    </select>}
+                <p className="text-xs text-on-surface-variant">Moves money to this goal without counting it as an expense.</p>
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
                 <Label htmlFor="contribute-amount">Amount{showCurrencySymbol ? " (₱)" : ""}</Label>
+                {source && maximum > 0 && <button type="button" className="py-1 text-xs font-semibold text-primary"
+                  onClick={() => { setContributeAmount((maximum / 100).toFixed(2)); setContributionError(""); }}>Max {formatCurrency(maximum / 100)}</button>}
+                </div>
                 <Input
                   id="contribute-amount"
                   type="number"
@@ -664,6 +726,11 @@ const SavingsGoals: React.FC = () => {
                   required
                 />
                 <FieldError id="contribute-amount-error" message={contributionError} />
+                {source && <p className="text-xs text-on-surface-variant">
+                  {available <= 0 ? "No available funds in this wallet." : deposit > 0 && deposit <= maximum
+                    ? "Wallet after saving · " + formatCurrency((available - deposit) / 100)
+                    : "Available · " + formatCurrency(available / 100)}
+                </p>}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="contribute-note">
@@ -672,6 +739,7 @@ const SavingsGoals: React.FC = () => {
                 </Label>
                 <Input
                   id="contribute-note"
+                  maxLength={500}
                   placeholder="e.g. Monthly allocation"
                   value={contributeNote}
                   onChange={e => setContributeNote(e.target.value)}
@@ -680,10 +748,10 @@ const SavingsGoals: React.FC = () => {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsContributeOpen(false)}>
+              <Button type="button" variant="outline" disabled={updateGoalMut.isPending} onClick={() => setIsContributeOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={updateGoalMut.isPending}>
+              <Button type="submit" disabled={!source || maximum <= 0 || updateGoalMut.isPending}>
                 {updateGoalMut.isPending ? "Adding…" : "Add savings"}
               </Button>
             </DialogFooter>
@@ -692,36 +760,16 @@ const SavingsGoals: React.FC = () => {
       </Dialog>
 
       {/* ── Delete Confirmation Dialog ─────────────────────────── */}
-      <Dialog open={deleteGoalId !== null} onOpenChange={(open) => !open && setDeleteGoalId(null)}>
-        <DialogContent className="max-w-[360px] text-center">
-          <div className="w-16 h-16 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center mx-auto mb-2">
-            <span className="material-symbols-outlined text-error text-[30px]">delete</span>
-          </div>
-          <DialogHeader className="text-center sm:text-center">
-            <DialogTitle>Delete Goal?</DialogTitle>
-            <DialogDescription>
-              This goal and all its contribution history will be permanently removed.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="sm:justify-center gap-3 mt-2">
-            <Button
-              variant="outline"
-              className="flex-1 rounded-xl"
-              onClick={() => setDeleteGoalId(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              className="flex-1 rounded-xl"
-              onClick={confirmDelete}
-              disabled={deleteGoalMut.isPending}
-            >
-              {deleteGoalMut.isPending ? "Deleting…" : "Delete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <RemovalDialog
+        open={deleteGoalId !== null}
+        title="Delete this goal?"
+        description="Wallet deposits will return to their original wallets and the linked transfers will be removed. Earlier manual savings and notes will be deleted without changing any wallet."
+        pending={deleteGoalMut.isPending}
+        error={deleteGoalMut.error?.message ?? ""}
+        action="Delete goal"
+        onCancel={() => setDeleteGoalId(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 };
