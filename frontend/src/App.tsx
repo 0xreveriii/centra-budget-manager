@@ -30,6 +30,7 @@ const KwartaAI = lazy(() => import("./pages/KwartaAI"));
 function getProtectedSkeletonVariant(pathname: string): PageSkeletonVariant {
   if (pathname.startsWith("/transactions")) return "transactions";
   if (pathname.startsWith("/wallets")) return "wallets";
+  if (pathname.startsWith("/planner")) return "planner";
   if (pathname.startsWith("/goals")) return "goals";
   if (pathname.startsWith("/kwarta-ai")) return "chat";
   if (pathname.startsWith("/settings")) return "settings";

@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export type PageSkeletonVariant = "dashboard" | "transactions" | "wallets" | "goals" | "chat" | "settings";
+export type PageSkeletonVariant = "dashboard" | "transactions" | "wallets" | "planner" | "goals" | "chat" | "settings";
 
 interface PageSkeletonProps {
   variant: PageSkeletonVariant;
@@ -81,6 +81,34 @@ function WalletsSkeleton() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: 3 }, (_, index) => (
           <SkeletonBlock key={index} className="h-56 rounded-[1.7rem]" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PlannerSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between">
+        <SkeletonBlock className="h-8 w-28" />
+        <SkeletonBlock className="h-8 w-32" />
+      </div>
+      <SkeletonBlock className="h-40 rounded-2xl" />
+      <div className="grid gap-4 lg:grid-cols-2">
+        {[0, 1].map(panel => (
+          <div key={panel} className="space-y-5 rounded-2xl border border-outline-variant p-4">
+            <SkeletonBlock className="h-6 w-40" />
+            {[0, 1, 2].map(row => (
+              <div key={row} className="flex items-center gap-3">
+                <SkeletonBlock className="size-10 shrink-0 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <SkeletonBlock className="h-3 w-1/3" />
+                  <SkeletonBlock className="h-2 w-full" />
+                </div>
+              </div>
+            ))}
+          </div>
         ))}
       </div>
     </div>
@@ -180,6 +208,7 @@ export function PageSkeleton({ variant, label = "Loading content" }: PageSkeleto
       {variant === "dashboard" ? <DashboardSkeleton /> : null}
       {variant === "transactions" ? <TransactionsSkeleton /> : null}
       {variant === "wallets" ? <WalletsSkeleton /> : null}
+      {variant === "planner" ? <PlannerSkeleton /> : null}
       {variant === "goals" ? <GoalsSkeleton /> : null}
       {variant === "chat" ? <ChatSkeleton /> : null}
       {variant === "settings" ? <SettingsSkeleton /> : null}
