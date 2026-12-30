@@ -1,5 +1,5 @@
 import { CentraBrand } from "@/components/CentraBrand";
-import { ShaderBackground } from "@/components/ui/manu";
+import { ShaderBackground } from "@/components/ui/ShaderBackground";
 import SiteHeader from "@/components/SiteHeader";
 import type { ReactNode } from "react";
 
