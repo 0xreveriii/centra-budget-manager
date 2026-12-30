@@ -22,7 +22,7 @@ export default function AuthPageShell({
 
   return (
     <div className="min-h-[100dvh] bg-[#f2f6f4] text-slate-950 dark:bg-[#0a0a0a] dark:text-[#f5f5f5]">
-      <SiteHeader mode="auth" />
+      <SiteHeader />
 
       <main className="mx-auto w-full max-w-[1560px] p-4 sm:p-6">
         <div className="grid min-h-[calc(100dvh-116px)] overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_24px_70px_rgba(15,23,42,0.09)] dark:border-[#343434] dark:bg-[#121212] dark:shadow-[0_24px_70px_rgba(0,0,0,0.55)] lg:grid-cols-[minmax(0,1.06fr)_minmax(430px,0.94fr)]">
@@ -33,7 +33,7 @@ export default function AuthPageShell({
 
             <div className="relative z-10 mx-auto flex w-full max-w-[620px] flex-col items-center px-12 text-center text-white">
               <div className="mb-10 flex h-14 w-[208px] items-center justify-center overflow-hidden">
-                <CentraBrand variant="text" size="nav" surface="dark" align="center" className="shrink-0" />
+                <CentraBrand surface="dark" align="center" className="shrink-0" />
               </div>
               <h2 className="max-w-[580px] text-[38px] font-extrabold leading-[1.14] tracking-[-0.045em] xl:text-[44px]">
                 {isRegister

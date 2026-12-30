@@ -98,7 +98,7 @@ export default function LandingHeader() {
           aria-label="Centra home"
           className={`flex h-11 w-[132px] shrink-0 items-center justify-self-start overflow-hidden rounded-xl transition-[width] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#19704f] ${scrolled ? "sm:w-[150px]" : "sm:w-[176px]"}`}
         >
-          <CentraBrand variant="text" size="nav" surface="auto" className="shrink-0" />
+          <CentraBrand className="shrink-0" />
         </Link>
 
         <nav

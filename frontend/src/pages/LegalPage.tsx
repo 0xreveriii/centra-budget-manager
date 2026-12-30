@@ -23,7 +23,7 @@ function LegalPage({ eyebrow, title, summary, sections }: LegalPageProps) {
     <main className="min-h-screen bg-surface text-on-surface">
       <header className="border-b border-outline-variant bg-surface-container-lowest">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
-          <CentraBrand variant="text" size="nav" surface="auto" to="/" alt="Centra home" />
+          <CentraBrand to="/" alt="Centra home" />
           <Link
             to="/"
             className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-on-surface-variant transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"

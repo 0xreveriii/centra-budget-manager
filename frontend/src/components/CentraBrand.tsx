@@ -2,65 +2,52 @@ import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 
-const BRAND_ASSETS = {
-  text: {
-    light: "/assets/images/CentraTextDefault_Only.png",
-    dark: "/assets/images/CentraTextDark_Only.png",
-  },
-  icon: {
-    light: "/assets/images/CentraLogoDefault.png",
-    dark: "/assets/images/CentraLogoDark.png",
-  },
-} as const;
+const WORDMARK = {
+  light: "/assets/images/CentraTextDefault_Only.png",
+  dark: "/assets/images/CentraTextDark_Only.png",
+};
 
-export type CentraBrandVariant = keyof typeof BRAND_ASSETS;
+// The sidebar and its landing page preview crop the mark out of the wordmark.
+export function CentraMark({ compact, hidden }: { compact?: boolean; hidden?: boolean }) {
+  const theme = useUiStore((s) => s.theme);
+  return (
+    <img
+      src={WORDMARK[theme]}
+      alt=""
+      className={cn(
+        "absolute max-w-none object-contain transition-opacity",
+        compact ? "size-[110px]" : "size-[150px]",
+        hidden && "opacity-0",
+      )}
+      style={compact ? { left: "-81.3px", top: "-45.2px" } : { left: "-112.5px", top: "-62.9px" }}
+    />
+  );
+}
 
 interface CentraBrandProps {
-  variant?: CentraBrandVariant;
   className?: string;
   alt?: string;
   to?: string;
-  /** Visual size preset — assets have large transparent padding */
-  size?: "nav" | "sidebar";
   /** Keep scaled artwork visually centered or anchored to its leading edge. */
   align?: "left" | "center";
-  /** Force light assets (e.g. white header bar) regardless of app theme */
-  surface?: "light" | "dark" | "auto";
+  surface?: "light" | "dark";
 }
 
 export function CentraBrand({
-  variant = "text",
   className,
   alt = "Centra Budget Manager",
   to,
-  size = "nav",
   align = "left",
-  surface = "auto",
+  surface,
 }: CentraBrandProps) {
   const theme = useUiStore((s) => s.theme);
-  const assetTheme =
-    surface === "light"
-      ? "light"
-      : surface === "dark"
-        ? "dark"
-        : theme === "dark"
-          ? "dark"
-          : "light";
-  const src = BRAND_ASSETS[variant][assetTheme];
-
-  const sizeClasses =
-    variant === "text"
-      ? size === "sidebar"
-        ? "h-9 scale-[2.4] sm:scale-[2.6]"
-        : "h-10 scale-[2.8] sm:scale-[3.1]"
-      : "h-10 w-10";
+  const src = WORDMARK[surface ?? theme];
 
   const img = (
     <span
       className={cn(
-        "inline-flex items-center overflow-visible",
-        variant === "text" && (size === "sidebar" ? "h-11" : "h-14 sm:h-16"),
-        variant === "text" && align === "left" && "-ml-3",
+        "inline-flex h-14 items-center overflow-visible sm:h-16",
+        align === "left" && "-ml-3",
         className,
       )}
     >
@@ -69,8 +56,8 @@ export function CentraBrand({
         alt={alt}
         className={cn(
           "w-auto max-w-none object-contain object-left shrink-0",
-          sizeClasses,
-          variant === "text" && (align === "center" ? "origin-center" : "origin-left"),
+          "h-10 scale-[2.8] sm:scale-[3.1]",
+          align === "center" ? "origin-center" : "origin-left",
         )}
       />
     </span>
@@ -89,5 +76,3 @@ export function CentraBrand({
 
   return img;
 }
-
-export const CENTRA_FAVICON = "/favicon-32.png";

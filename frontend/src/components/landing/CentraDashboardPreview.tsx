@@ -1,9 +1,10 @@
 import { useId } from "react";
+import { CentraMark } from "../CentraBrand";
 import { m } from "framer-motion";
 import { useLandingReducedMotion } from "@/components/landing/LandingMotionPreference";
 import { cn } from "@/lib/utils";
 
-export interface CentraDashboardPreviewProps {
+interface CentraDashboardPreviewProps {
   className?: string;
   compact?: boolean;
 }
@@ -164,28 +165,6 @@ function MaterialIcon({
   );
 }
 
-function CentraMark() {
-  return (
-    <span
-      aria-hidden="true"
-      className="relative flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden"
-    >
-      <img
-        src="/assets/images/CentraTextDefault_Only.png"
-        alt=""
-        className="absolute h-[110px] w-[110px] max-w-none object-contain dark:hidden"
-        style={{ left: "-81.3px", top: "-45.2px" }}
-      />
-      <img
-        src="/assets/images/CentraTextDark_Only.png"
-        alt=""
-        className="absolute hidden h-[110px] w-[110px] max-w-none object-contain dark:block"
-        style={{ left: "-81.3px", top: "-45.2px" }}
-      />
-    </span>
-  );
-}
-
 function DashboardSidebar({ compact }: { compact: boolean }) {
   return (
     <aside
@@ -197,7 +176,7 @@ function DashboardSidebar({ compact }: { compact: boolean }) {
     >
       <div className={cn("flex shrink-0 items-center border-b border-[#bccabe]/30 px-3", compact ? "h-12" : "h-14")}>
         <div className="flex min-w-0 translate-x-1 items-center gap-1.5">
-          <CentraMark />
+          <span aria-hidden="true" className="relative h-5 w-5 shrink-0 overflow-hidden"><CentraMark compact /></span>
           <span className="truncate text-[15px] font-bold tracking-[-0.3px] text-[#1a7a5e] dark:text-[#75f0ad]">
             centra
           </span>

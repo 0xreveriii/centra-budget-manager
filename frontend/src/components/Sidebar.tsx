@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CentraMark } from "./CentraBrand";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useUiStore } from "@/stores/ui-store";
@@ -21,7 +22,6 @@ const NAV_ITEMS: NavItem[] = [
 const Sidebar = () => {
   const { logout, user } = useAuth();
   const desktopCollapsed = useUiStore((s) => s.sidebarCollapsed);
-  const theme = useUiStore((s) => s.theme);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const mobileSidebarOpen = useUiStore((s) => s.mobileSidebarOpen);
   const isCollapsed = desktopCollapsed && !mobileSidebarOpen;
@@ -42,7 +42,7 @@ const Sidebar = () => {
 
   // Nav item class — trims width to icon size in collapsed state to fix right-side spacing
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `relative flex items-center h-11 rounded-xl cursor-pointer transition-all duration-300 ${
+    `relative flex items-center h-11 md:pointer-fine:h-9 rounded-xl cursor-pointer transition-all duration-300 ${
       isCollapsed ? "w-10" : "w-full"
     } ${
       isActive
@@ -92,19 +92,7 @@ const Sidebar = () => {
             aria-label={isCollapsed ? "Expand sidebar" : "Centra"}
           >
             <div className="relative flex h-7 w-7 shrink-0 translate-x-1 items-center justify-center overflow-hidden">
-              <img
-                src="/assets/images/CentraTextDefault_Only.png"
-                alt="Centra logo"
-                className={`absolute h-[150px] w-[150px] max-w-none object-contain transition-opacity ${btnHover || theme === "dark" ? "opacity-0" : "opacity-100"}`}
-                style={{ left: "-112.5px", top: "-62.9px" }}
-              />
-              <img
-                src="/assets/images/CentraTextDark_Only.png"
-                alt=""
-                aria-hidden="true"
-                className={`absolute h-[150px] w-[150px] max-w-none object-contain transition-opacity ${btnHover || theme !== "dark" ? "opacity-0" : "opacity-100"}`}
-                style={{ left: "-112.5px", top: "-62.9px" }}
-              />
+              <CentraMark hidden={btnHover} />
               {isCollapsed && btnHover && (
                 <span className="material-symbols-outlined absolute text-[22px] text-on-surface-variant">menu</span>
               )}
@@ -148,7 +136,7 @@ const Sidebar = () => {
             Each item: [fixed 40px icon zone] [label that fades].
             The aside's overflow:hidden clips the label as it narrows.
         ──────────────────────────────────────────────────────── */}
-        <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 py-4 space-y-1">
+        <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-2 py-3 space-y-1">
           {NAV_ITEMS.map(({ to, icon, label }) => (
             <NavLink
               key={to}

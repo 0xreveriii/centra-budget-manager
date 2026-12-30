@@ -115,10 +115,6 @@ export default function LandingFooter() {
         >
           <section className="lg:col-span-4">
             <CentraBrand
-              variant="text"
-              size="nav"
-              surface="auto"
-              align="left"
               to="/"
               alt="Centra home"
               className="origin-left scale-[1.08]"
