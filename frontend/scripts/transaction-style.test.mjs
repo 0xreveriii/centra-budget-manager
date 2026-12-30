@@ -20,3 +20,9 @@ test("legacy transactions without a category can still use description hints", (
   assert.equal(getTransactionStyle(null, "Groceries", "Expense"), getTransactionStyle("food", "", "Expense"));
   assert.equal(getTransactionStyle("", "Grab ride", "Expense"), getTransactionStyle("transport", "", "Expense"));
 });
+
+test("transactions distinguish goal deposits from ordinary wallet transfers", () => {
+  const deposit = getTransactionStyle("savings", "Saved for lunch", "Transfer");
+  assert.equal(deposit, getTransactionStyle("savings", null, "Income"));
+  assert.notEqual(deposit, getTransactionStyle("transfer", "Savings to Cash", "Transfer"));
+});

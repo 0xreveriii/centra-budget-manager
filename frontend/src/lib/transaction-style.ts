@@ -40,7 +40,7 @@ export function getTransactionStyle(
   description: string | null | undefined,
   type: string,
 ) {
-  if (type.toLowerCase() === "transfer") return styles.transfer;
+  if (type.toLowerCase() === "transfer") return category === "savings" ? styles.savings : styles.transfer;
   const key = category?.trim().toLowerCase().replaceAll(" ", "_");
 
   // A saved category always wins. Only infer from descriptions for older, uncategorized rows.
