@@ -64,7 +64,9 @@ const Transactions = () => {
     }
   }, [walletsLoading, isLoadingError, wallets, walletFilter, setWalletFilter]);
 
-  const [period, setPeriod] = useState("");
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarPeriod, setPeriod] = useState(() => dateKey(new Date()).slice(0, 7));
+  const period = calendarOpen ? calendarPeriod : "";
   function choosePeriod(value: string) {
     setPeriod(value);
     setPage(1);
@@ -122,11 +124,13 @@ const Transactions = () => {
         <div>
           <h2 className="font-h1 text-h1 text-on-surface">Transactions</h2>
         </div>
-        <div className="inline-flex rounded-xl border border-outline-variant bg-surface-container-lowest p-0.5 text-sm font-semibold">
+        <div className="relative isolate grid grid-cols-2 rounded-xl border border-outline-variant bg-surface-container-low p-1 text-[13px] font-semibold" role="group" aria-label="History view">
+          <span aria-hidden className={"pointer-events-none absolute inset-y-1 left-1 -z-10 w-[calc(50%-4px)] rounded-lg bg-surface-container-lowest shadow-sm ring-1 ring-black/5 motion-safe:transition-transform motion-safe:duration-300 " + (calendarOpen ? "translate-x-full" : "")} />
           {["List", "Calendar"].map(mode => {
-            const active = (mode === "Calendar") === !!period;
-            return <button key={mode} aria-pressed={active} className={"rounded-lg px-2.5 py-2 text-[13px] sm:px-4 pointer-coarse:min-h-10 " + (active ? "bg-primary text-on-primary" : "text-on-surface-variant")}
-              onClick={() => choosePeriod(mode === "List" ? "" : period || dateKey(new Date()).slice(0, 7))}>{mode}</button>;
+            const active = (mode === "Calendar") === calendarOpen;
+            return <button key={mode} type="button" aria-pressed={active}
+              className={"rounded-lg px-2.5 py-2 transition-colors sm:px-4 pointer-coarse:min-h-10 " + (active ? "text-primary" : "text-on-surface-variant")}
+              onClick={() => { if (!active) { setCalendarOpen(!calendarOpen); setPage(1); } }}>{mode}</button>;
           })}
         </div>
       </header>
@@ -161,7 +165,12 @@ const Transactions = () => {
         />
       </section>
 
-      {period && <TransactionCalendar transactions={matching} selected={period} onSelect={choosePeriod} />}
+      <div inert={!calendarOpen} className={"grid motion-safe:transition-[grid-template-rows,opacity,margin] motion-safe:duration-300 motion-safe:ease-in-out " +
+        (calendarOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 -mb-3")}>
+        <div className="min-h-0 overflow-hidden">
+          <TransactionCalendar transactions={matching} selected={calendarPeriod} onSelect={choosePeriod} />
+        </div>
+      </div>
 
       {/* DATA TABLE */}
       <section className="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm">
