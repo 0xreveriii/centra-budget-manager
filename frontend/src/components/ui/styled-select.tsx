@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 
-export interface StyledSelectOption {
+interface StyledSelectOption {
   value: string;
   label: string;
 }
@@ -160,7 +160,7 @@ export function StyledSelect({
         }}
         onKeyDown={handleKeyDown}
         className={cn(
-          "flex h-11 w-full items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 text-left text-sm font-semibold text-on-surface shadow-sm outline-none transition-[border-color,box-shadow,background-color] hover:border-outline focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-11 md:pointer-fine:h-9 w-full items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 text-left text-sm font-semibold text-on-surface shadow-sm outline-none transition-[border-color,box-shadow,background-color] hover:border-outline focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
         title={selectedOption?.label ?? placeholder}
@@ -237,7 +237,7 @@ export function StyledSelect({
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => choose(index)}
                   className={cn(
-                    "flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-on-surface transition-colors hover:bg-surface-container-low hover:text-primary focus-visible:bg-surface-container-low focus-visible:text-primary focus-visible:outline-none",
+                    "flex min-h-11 md:pointer-fine:min-h-9 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium text-on-surface transition-colors hover:bg-surface-container-low hover:text-primary focus-visible:bg-surface-container-low focus-visible:text-primary focus-visible:outline-none",
                     index === activeIndex && "bg-surface-container-low",
                     option.value === value && "font-bold text-primary",
                   )}

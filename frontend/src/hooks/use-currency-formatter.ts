@@ -6,7 +6,7 @@ interface CurrencyFormatOptions {
   maximumFractionDigits?: number;
 }
 
-export function formatPesoAmount(
+function formatPesoAmount(
   amount: number,
   showCurrencySymbol: boolean,
   options: CurrencyFormatOptions = {},

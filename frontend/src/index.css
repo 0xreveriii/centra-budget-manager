@@ -57,14 +57,10 @@
   --radius-xl: 0.5rem;
   --radius-full: 0.75rem;
 
-  --spacing-margin: 32px;
   --spacing-lg: 24px;
   --spacing-xs: 4px;
   --spacing-sm: 8px;
-  --spacing-gutter: 24px;
   --spacing-md: 16px;
-  --spacing-max_width: 1280px;
-  --spacing-unit: 4px;
   --spacing-xl: 40px;
 
   --animate-fade-in: fade-in 0.6s ease-out;
@@ -179,12 +175,6 @@
     color: #f5f5f5;
   }
 
-  .dark input::placeholder,
-  .dark textarea::placeholder {
-    color: #8f8f8f;
-    opacity: 1;
-  }
-
   /* Shared application dark theme tokens keep every tab on the same surface and contrast scale. */
   .dark {
     color-scheme: dark;
@@ -268,55 +258,6 @@
     --color-outline: #b8b8b8;
     --color-outline-variant: #707070;
     --color-primary: #83f6b6;
-  }
-
-  /* Existing tabs use a few utility surfaces directly; normalize those surfaces in dark mode. */
-  .dark .bg-white {
-    background-color: #181818;
-  }
-
-  .dark .bg-slate-50 {
-    background-color: #121212;
-  }
-
-  .dark .bg-slate-100 {
-    background-color: #242424;
-  }
-
-  .dark .bg-slate-200 {
-    background-color: #303030;
-  }
-
-  .dark .text-slate-950,
-  .dark .text-slate-900,
-  .dark .text-slate-800,
-  .dark .text-slate-700,
-  .dark .text-slate-600 {
-    color: #ededed;
-  }
-
-  .dark .text-slate-500,
-  .dark .text-slate-400 {
-    color: #a3a3a3;
-  }
-
-  .dark .border-slate-100,
-  .dark .border-slate-200,
-  .dark .border-slate-300 {
-    border-color: #343434;
-  }
-
-  .dark .divide-slate-100 > :not(:last-child),
-  .dark .divide-slate-200 > :not(:last-child) {
-    border-color: #343434;
-  }
-
-  .dark .bg-background {
-    background-color: #0a0a0a;
-  }
-
-  .dark .bg-surface-container-lowest {
-    background-color: #181818;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -417,12 +358,6 @@
   .font-h2 {
     font-family: "Manrope", sans-serif;
   }
-  .text-h2 {
-    font-size: 24px;
-    line-height: 1.3;
-    letter-spacing: -0.01em;
-    font-weight: 700;
-  }
 
   .font-h3 {
     font-family: "Manrope", sans-serif;
@@ -434,38 +369,8 @@
     font-weight: 600;
   }
 
-  .font-display {
-    font-family: "Manrope", sans-serif;
-  }
-
   .font-landing {
     font-family: "Outfit", "Manrope", sans-serif;
-  }
-  .text-display {
-    font-size: 48px;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
-    font-weight: 800;
-  }
-
-  .font-body-lg {
-    font-family: "Manrope", sans-serif;
-  }
-  .text-body-lg {
-    font-size: 18px;
-    line-height: 1.6;
-    letter-spacing: 0;
-    font-weight: 400;
-  }
-
-  .font-body-md {
-    font-family: "Manrope", sans-serif;
-  }
-  .text-body-md {
-    font-size: 16px;
-    line-height: 1.5;
-    letter-spacing: 0;
-    font-weight: 400;
   }
 
   .font-body-sm {
@@ -489,16 +394,6 @@
     text-transform: uppercase;
   }
 
-  .font-numeric-data {
-    font-family: "Manrope", sans-serif;
-  }
-  .text-numeric-data {
-    font-size: 16px;
-    line-height: 1;
-    letter-spacing: -0.02em;
-    font-weight: 600;
-  }
-
   /* These rules live in the utilities layer so they win over the imported
      Tailwind utility colors already used by the tab implementations. */
   .dark .bg-white,
@@ -506,43 +401,20 @@
     background-color: #181818;
   }
 
-  .dark .bg-slate-50,
-  .dark .dark\:bg-slate-50 {
+  .dark .bg-slate-50 {
     background-color: #121212;
   }
 
-  .dark .bg-slate-100,
-  .dark .dark\:bg-slate-100 {
+  .dark .bg-slate-100 {
     background-color: #242424;
   }
 
-  .dark .bg-slate-200,
-  .dark .dark\:bg-slate-200 {
+  .dark .bg-slate-200 {
     background-color: #303030;
   }
 
   .dark .bg-slate-300 {
     background-color: #343434;
-  }
-
-  .dark .bg-slate-700,
-  .dark .dark\:bg-slate-700 {
-    background-color: #303030;
-  }
-
-  .dark .bg-slate-800,
-  .dark .dark\:bg-slate-800 {
-    background-color: #242424;
-  }
-
-  .dark .bg-slate-900,
-  .dark .dark\:bg-slate-900 {
-    background-color: #121212;
-  }
-
-  .dark .bg-slate-950,
-  .dark .dark\:bg-slate-950 {
-    background-color: #0a0a0a;
   }
 
   .dark .text-slate-100,
@@ -563,9 +435,7 @@
 
   .dark .border-slate-100,
   .dark .border-slate-200,
-  .dark .border-slate-300,
-  .dark .dark\:border-slate-700,
-  .dark .dark\:border-slate-800 {
+  .dark .border-slate-300 {
     border-color: #343434;
   }
 
@@ -594,15 +464,6 @@
     background-color: #303030;
   }
 
-  .dark .bg-slate-50\/20 {
-    background-color: rgb(18 18 18 / 0.72);
-  }
-
-  .dark .bg-slate-50\/50,
-  .dark .hover\:bg-slate-50\/50:hover {
-    background-color: rgb(24 24 24 / 0.82);
-  }
-
   .dark .bg-slate-50\/70 {
     background-color: rgb(24 24 24 / 0.9);
   }
@@ -621,30 +482,13 @@
     background-color: rgb(48 48 48 / 0.28);
   }
 
-  .dark .hover\:bg-slate-50:hover,
-  .dark .dark\:hover\:bg-slate-800:hover,
-  .dark .dark\:hover\:bg-slate-800\/60:hover,
-  .dark .dark\:hover\:bg-slate-800\/70:hover {
+  .dark .hover\:bg-slate-50:hover {
     background-color: #242424;
   }
 
   .dark .bg-emerald-50,
-  .dark .bg-emerald-100,
-  .dark .dark\:bg-emerald-900,
-  .dark .dark\:bg-emerald-950,
-  .dark .dark\:bg-emerald-950\/30,
-  .dark .dark\:bg-emerald-950\/40,
-  .dark .dark\:bg-emerald-950\/55 {
+  .dark .bg-emerald-100 {
     background-color: #181818;
-  }
-
-  .dark .dark\:border-emerald-800,
-  .dark .dark\:border-emerald-900 {
-    border-color: #343434;
-  }
-
-  .dark .dark\:hover\:bg-emerald-900:hover {
-    background-color: #242424;
   }
 
   /* Semantic status colors remain readable accents, while their surfaces
@@ -686,13 +530,8 @@
     background-color: #242018;
   }
 
-  .dark .hover\:bg-slate-100:hover,
-  .dark .dark\:hover\:bg-slate-700:hover {
+  .dark .hover\:bg-slate-100:hover {
     background-color: #2c2c2c;
-  }
-
-  .dark .fill-slate-900 {
-    fill: #ededed;
   }
 
   .dark .fill-slate-500 {
@@ -774,6 +613,20 @@
     color: #ededed !important;
     caret-color: #ededed;
   }
+}
+
+@media (pointer: coarse) {
+  .app-shell input:not([type="checkbox"]),
+  .app-shell textarea,
+  [data-slot="dialog-content"] :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}
+
+.app-shell .text-h1 {
+  font-size: clamp(1.5rem, 2vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
 }
 
 /* Keep the signed-in workspace neutral alongside the emerald navigation. */

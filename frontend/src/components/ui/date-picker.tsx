@@ -165,7 +165,7 @@ export function DatePicker({
           setOpen((current) => !current);
         }}
         className={cn(
-          "flex h-11 w-full items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 text-left text-sm font-semibold text-on-surface shadow-sm outline-none transition-[border-color,box-shadow,background-color] hover:border-primary/60 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20",
+          "flex h-11 md:pointer-fine:h-9 w-full items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-3 text-left text-sm font-semibold text-on-surface shadow-sm outline-none transition-[border-color,box-shadow,background-color] hover:border-primary/60 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20",
           !selectedDate && "text-on-surface-variant",
         )}
       >
