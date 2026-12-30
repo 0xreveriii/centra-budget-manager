@@ -155,14 +155,23 @@ async function resolveLocalAccount(payload: NeonJwtPayload): Promise<AccountProf
 
   const { neonAuthId, email, name } = identity;
 
-  await ensureAccountsSchema();
-
-  const byNeonId = await sql`
+  const findProfile = async () => await sql`
     SELECT acc_id, username, email, pnumber, bio, avatar_seed, avatar_url, createdat, neon_auth_id
     FROM accounts
     WHERE neon_auth_id = ${neonAuthId}
     LIMIT 1
   ` as AccountRow[];
+
+  // Existing accounts need one lookup. Only repair a missing table or column.
+  let byNeonId: AccountRow[];
+  try {
+    byNeonId = await findProfile();
+  } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (code !== "42P01" && code !== "42703") throw error;
+    await ensureAccountsSchema();
+    byNeonId = await findProfile();
+  }
 
   if (byNeonId.length > 0) {
     const { neon_auth_id: _neonAuthId, ...profile } = byNeonId[0];
