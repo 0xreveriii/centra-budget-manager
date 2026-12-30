@@ -1,3 +1,5 @@
+import { fundedWallet } from '../server/wallet-balance.js';
+import { ensureWalletSchemasCached } from './wallets.js';
 import { neon } from '@neondatabase/serverless';
 import { requireAccount } from './auth-helper.js';
 import {
@@ -48,16 +50,16 @@ async function ensureGoalsSchema(): Promise<void> {
     const colNames = cols.map(c => c.column_name);
 
     if (!colNames.includes('category')) {
-      await sql`ALTER TABLE goals ADD COLUMN category TEXT`;
+      await sql`ALTER TABLE goals ADD COLUMN IF NOT EXISTS category TEXT`;
     }
     if (!colNames.includes('priority')) {
-      await sql`ALTER TABLE goals ADD COLUMN priority INTEGER DEFAULT 1`;
+      await sql`ALTER TABLE goals ADD COLUMN IF NOT EXISTS priority INTEGER DEFAULT 1`;
     }
     if (!colNames.includes('status')) {
-      await sql`ALTER TABLE goals ADD COLUMN status TEXT DEFAULT 'Active'`;
+      await sql`ALTER TABLE goals ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'Active'`;
     }
     if (!colNames.includes('allow_expense')) {
-      await sql`ALTER TABLE goals ADD COLUMN allow_expense BOOLEAN NOT NULL DEFAULT FALSE`;
+      await sql`ALTER TABLE goals ADD COLUMN IF NOT EXISTS allow_expense BOOLEAN NOT NULL DEFAULT FALSE`;
     }
   }
 
@@ -106,6 +108,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const account = await requireAccount(req, res);
     if (!account) return;
 
+    res.setHeader('Cache-Control', 'private, no-store');
     if (req.method === 'GET') {
       const rows = await withGoalsSchemaRecovery(() => sql`
         SELECT
@@ -169,33 +172,53 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
       }
 
-      const rows = add_amount !== undefined
-        ? await withGoalsSchemaRecovery(() => sql`
-            WITH updated_goal AS (
-              UPDATE goals
-              SET current_amount = current_amount + ${add_amount}
-              WHERE goal_id = ${goal_id} AND account_id = ${account.acc_id}
-              RETURNING *
-            ), recorded_contribution AS (
-              INSERT INTO goal_contributions (goal_id, amount, note)
-              SELECT goal_id, ${add_amount}, ${note || 'Manual add'}
-              FROM updated_goal
-              RETURNING goal_id
-            )
-            SELECT updated_goal.*
-            FROM updated_goal
-            JOIN recorded_contribution USING (goal_id)
-          `)
-        : await withGoalsSchemaRecovery(() => sql`
-            UPDATE goals
-            SET title = COALESCE(${title ?? null}, title),
-                target_amount = COALESCE(${target_amount ?? null}, target_amount),
-                deadline = CASE WHEN ${deadline !== undefined} THEN ${deadline ?? null} ELSE deadline END,
-                category = COALESCE(${category ?? null}, category),
-                priority = COALESCE(${priority ?? null}, priority)
-            WHERE goal_id = ${goal_id} AND account_id = ${account.acc_id}
-            RETURNING *
-          `);
+      if (add_amount !== undefined) {
+        const { wallet_id, expected_amount } = body;
+        if (wallet_id == null || expected_amount == null) {
+          return res.status(400).json({ error: 'Choose a wallet and refresh your goal.' });
+        }
+        const owner = account.acc_id;
+        await ensureWalletSchemasCached();
+        // Lock before reading the ledger so queued requests see a committed balance.
+        // The expected goal total also rejects a repeated submission after a lost response.
+        const [wallets, rows] = await withGoalsSchemaRecovery(() => sql.transaction([
+          sql`SELECT wallet_id FROM wallets WHERE account_id = ${owner} AND wallet_id = ${wallet_id}
+              AND UPPER(status) = 'ACTIVE' FOR UPDATE`,
+          sql`WITH source AS (${fundedWallet(sql, owner, wallet_id, add_amount)}),
+              saved AS (
+                UPDATE goals SET current_amount = current_amount + ${add_amount}
+                WHERE goal_id = ${goal_id} AND account_id = ${owner}
+                  AND current_amount = ${expected_amount}
+                  AND current_amount + ${add_amount} <= target_amount
+                  AND EXISTS (SELECT 1 FROM source)
+                RETURNING *
+              ), movement AS (
+                INSERT INTO transactions (description, type, category, account_id, wallet_id, wallet_type,
+                  transfer_from_wallet_id, savings_goal_id, amount, dateoftrans)
+                SELECT 'Saved for ' || g.title, 'Transfer', 'savings', g.account_id, s.wallet_id, s.name,
+                  s.wallet_id, g.goal_id, ${add_amount}, NOW()
+                FROM source s CROSS JOIN saved g RETURNING savings_goal_id
+              ), contribution AS (
+                INSERT INTO goal_contributions (goal_id, amount, note)
+                SELECT savings_goal_id, ${add_amount}, ${note || null} FROM movement RETURNING goal_id
+              )
+              SELECT saved.* FROM saved JOIN contribution USING (goal_id)`,
+        ], { isolationLevel: 'ReadCommitted' }));
+        if (!wallets.length) return res.status(400).json({ error: 'Choose an active wallet from your account.' });
+        if (!rows.length) return res.status(409).json({ error: 'Check the available balance and remaining goal amount, then try again.' });
+        return res.status(200).json({ goal: rows[0] });
+      }
+
+      const rows = await withGoalsSchemaRecovery(() => sql`
+        UPDATE goals
+        SET title = COALESCE(${title ?? null}, title),
+            target_amount = COALESCE(${target_amount ?? null}, target_amount),
+            deadline = CASE WHEN ${deadline !== undefined} THEN ${deadline ?? null} ELSE deadline END,
+            category = COALESCE(${category ?? null}, category),
+            priority = COALESCE(${priority ?? null}, priority)
+        WHERE goal_id = ${goal_id} AND account_id = ${account.acc_id}
+        RETURNING *
+      `);
 
       if (rows.length === 0) {
         return res.status(404).json({ error: 'Goal not found or access denied.' });
@@ -210,11 +233,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       const { goal_id } = body;
 
-      const rows = await withGoalsSchemaRecovery(() => sql`
-        DELETE FROM goals
-        WHERE goal_id = ${goal_id} AND account_id = ${account.acc_id}
-        RETURNING goal_id
-      `);
+      await ensureWalletSchemasCached();
+      // Taking the goal lock first makes a concurrent deposit visible to the
+      // release statement. Legacy savings have no wallet movement to reverse.
+      const [, rows] = await withGoalsSchemaRecovery(() => sql.transaction([
+        sql`SELECT goal_id FROM goals WHERE goal_id = ${goal_id} AND account_id = ${account.acc_id} FOR UPDATE`,
+        sql`WITH removed AS (
+              DELETE FROM goals WHERE goal_id = ${goal_id} AND account_id = ${account.acc_id}
+              RETURNING goal_id, account_id
+            ), released AS (
+              DELETE FROM transactions t USING removed g
+              WHERE t.account_id = g.account_id AND t.savings_goal_id = g.goal_id
+            )
+            SELECT goal_id FROM removed`,
+      ], { isolationLevel: 'ReadCommitted' }));
 
       if (rows.length === 0) {
         return res.status(404).json({ error: 'Goal not found or access denied.' });
@@ -225,7 +257,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (err) {
-    console.error('Goals API Error:', err);
+    console.error('Goals API error', { method: req.method, code: (err as { code?: string })?.code });
     return res.status(500).json({ error: 'Internal server error' });
   }
 }
