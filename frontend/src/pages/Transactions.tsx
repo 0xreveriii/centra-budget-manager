@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { TransactionIcon } from "@/components/TransactionIcon";
 import { TransactionCalendar } from "@/components/TransactionCalendar";
 import { dateKey } from "@/lib/planner";
@@ -191,7 +192,7 @@ const Transactions = () => {
                 </summary>
                 <div className="flex items-center justify-between gap-2 bg-on-surface/3 px-3 py-1 text-xs text-on-surface-variant">
                   <span className="[overflow-wrap:anywhere]">{tx.type} · {tx.wallet_type} · {formatTime(tx.dateoftrans)}</span>
-                  <button type="button" aria-label={`Delete transaction: ${tx.description}`} onClick={() => setDeleteId(tx.trans_id)} className="min-h-11 shrink-0 px-2 font-semibold text-error">Delete</button>
+                  {tx.savings_goal_id ? <Link to="/goals" className="py-3 font-semibold text-primary underline">Goals</Link> : <button type="button" aria-label={`Delete transaction: ${tx.description}`} onClick={() => setDeleteId(tx.trans_id)} className="min-h-11 shrink-0 px-2 font-semibold text-error">Delete</button>}
                 </div>
               </details>
           ))}
@@ -287,6 +288,7 @@ const Transactions = () => {
                         {formatCurrency(amt)}
                       </td>
                       <td className="px-4 py-2.5 text-center">
+                        {tx.savings_goal_id ? <Link to="/goals" className="font-semibold text-primary underline">Goals</Link> : (
                         <button
                           type="button"
                           aria-label={`Delete transaction: ${tx.description}`}
@@ -297,6 +299,7 @@ const Transactions = () => {
                             delete
                           </span>
                         </button>
+                        )}
                       </td>
                     </tr>
                   );
