@@ -1,3 +1,4 @@
+import { TransactionIcon } from "@/components/TransactionIcon";
 import { TransactionCalendar } from "@/components/TransactionCalendar";
 import { dateKey } from "@/lib/planner";
 import { walletHasTransaction } from "@/lib/wallet-activity";
@@ -12,7 +13,6 @@ import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { Button } from "@/components/ui/button";
 import { StyledSelect } from "@/components/ui/styled-select";
 import { PageSkeleton } from "@/components/PageSkeleton";
-import { getTransactionStyle } from "@/lib/transaction-style";
 import {
   Dialog,
   DialogContent,
@@ -116,32 +116,29 @@ const Transactions = () => {
   if (isLoadingError) return null; // The shared sync banner offers a retry.
 
   return (
-    <div className="min-h-screen space-y-3 pb-20 animate-fade-in">
+    <div className="space-y-3 animate-fade-in">
       {/* HEADER */}
       <header className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <h2 className="font-h1 text-h1 text-on-surface">Transactions</h2>
-          <p className="font-body-sm text-body-sm text-on-surface-variant">
-            Manage and monitor your financial activity across all accounts.
-          </p>
         </div>
-        <div className="inline-flex rounded-xl border border-outline-variant bg-surface-container-lowest p-1 text-sm font-semibold">
+        <div className="inline-flex rounded-xl border border-outline-variant bg-surface-container-lowest p-0.5 text-sm font-semibold">
           {["List", "Calendar"].map(mode => {
             const active = (mode === "Calendar") === !!period;
-            return <button key={mode} aria-pressed={active} className={"rounded-lg px-4 py-2 " + (active ? "bg-primary text-on-primary" : "text-on-surface-variant")}
+            return <button key={mode} aria-pressed={active} className={"rounded-lg px-2.5 py-2 text-[13px] sm:px-4 pointer-coarse:min-h-10 " + (active ? "bg-primary text-on-primary" : "text-on-surface-variant")}
               onClick={() => choosePeriod(mode === "List" ? "" : period || dateKey(new Date()).slice(0, 7))}>{mode}</button>;
           })}
         </div>
       </header>
 
       {/* FILTERS */}
-      <section className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_186px_186px] md:items-center">
-        <div className="relative min-w-0">
+      <section className="grid grid-cols-2 items-center gap-2 lg:grid-cols-[minmax(0,1fr)_170px_170px]">
+        <div className="relative col-span-2 min-w-0 lg:col-span-1">
           <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[16px] text-on-surface-variant/70">
             search
           </span>
           <input
-            className="h-11 md:h-10 w-full rounded-xl border border-outline-variant bg-surface-container-low px-4 py-2 pl-10 text-sm font-semibold text-on-surface shadow-none transition-colors placeholder:text-on-surface-variant/70 hover:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20"
+            className="h-11 md:pointer-fine:h-9 w-full rounded-xl border border-outline-variant bg-surface-container-low px-4 py-2 pl-10 text-sm font-semibold text-on-surface shadow-none transition-colors placeholder:text-on-surface-variant/70 hover:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20"
             placeholder="Search transactions..."
             type="text"
             value={search}
@@ -152,14 +149,14 @@ const Transactions = () => {
           value={typeFilter}
           onChange={setTypeFilter}
           options={["All Types", "Expense", "Income", "Transfer"].map((option) => ({ value: option, label: option }))}
-          className="w-full min-w-0 h-11 md:h-10 rounded-xl bg-surface-container-low text-sm font-semibold text-on-surface shadow-none hover:bg-surface-container-lowest"
+          className="w-full min-w-0 h-11 md:pointer-fine:h-9 rounded-xl bg-surface-container-low text-sm font-semibold text-on-surface shadow-none hover:bg-surface-container-lowest"
           aria-label="Transaction type filter"
         />
         <StyledSelect
           value={walletFilter}
           onChange={setWalletFilter}
           options={[{ value: "All Wallets", label: "All Wallets" }, ...wallets.map((w) => ({ value: String(w.wallet_id), label: w.name }))]}
-          className="w-full min-w-0 h-11 md:h-10 rounded-xl bg-surface-container-low text-sm font-semibold text-on-surface shadow-none hover:bg-surface-container-lowest"
+          className="w-full min-w-0 h-11 md:pointer-fine:h-9 rounded-xl bg-surface-container-low text-sm font-semibold text-on-surface shadow-none hover:bg-surface-container-lowest"
           aria-label="Wallet filter"
         />
       </section>
@@ -168,26 +165,48 @@ const Transactions = () => {
 
       {/* DATA TABLE */}
       <section className="bg-surface-container-lowest rounded-xl border border-outline-variant overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
+        <div className="divide-y divide-outline-variant/60 lg:hidden">
+          {!paginated.length && <p className="p-6 text-center text-sm text-on-surface-variant">No transactions found</p>}
+          {paginated.map(tx => (
+              <details key={tx.trans_id} className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-2.5 px-3 py-3 text-sm [&::-webkit-details-marker]:hidden">
+                  <TransactionIcon category={tx.category} description={tx.description} type={tx.type} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-on-surface group-open:whitespace-normal group-open:[overflow-wrap:anywhere]">{tx.description || tx.category || tx.type}</span>
+                    <span className="mt-0.5 block truncate text-xs text-on-surface-variant">{formatDate(tx.dateoftrans)} · {tx.wallet_type}</span>
+                  </span>
+                  <span className={`max-w-[42%] text-right font-semibold tabular-nums [overflow-wrap:anywhere] ${tx.type === "Income" ? "text-emerald-700 dark:text-emerald-300" : "text-on-surface"}`}>
+                    {tx.type === "Income" ? "+" : tx.type === "Expense" ? "−" : "↔ "}{formatCurrency(Number(tx.amount))}
+                  </span>
+                  <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[16px] text-on-surface-variant group-open:rotate-180">expand_more</span>
+                </summary>
+                <div className="flex items-center justify-between gap-2 bg-on-surface/3 px-3 py-1 text-xs text-on-surface-variant">
+                  <span className="[overflow-wrap:anywhere]">{tx.type} · {tx.wallet_type} · {formatTime(tx.dateoftrans)}</span>
+                  <button type="button" aria-label={`Delete transaction: ${tx.description}`} onClick={() => setDeleteId(tx.trans_id)} className="min-h-11 shrink-0 px-2 font-semibold text-error">Delete</button>
+                </div>
+              </details>
+          ))}
+        </div>
+        <div className="hidden overflow-x-auto lg:block">
           <table className="w-full border-collapse">
             <thead className="bg-surface-container-low border-b border-outline-variant">
               <tr>
-                <th className="px-6 py-4 text-left font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest whitespace-nowrap">
+                <th className="px-4 py-2.5 text-left font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest whitespace-nowrap">
                   Date
                 </th>
-                <th className="px-6 py-4 text-left font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest whitespace-nowrap">
+                <th className="px-4 py-2.5 text-left font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest whitespace-nowrap">
                   Description
                 </th>
-                <th className="px-6 py-4 text-left font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest whitespace-nowrap">
+                <th className="px-4 py-2.5 text-left font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest whitespace-nowrap">
                   Wallet
                 </th>
-                <th className="px-6 py-4 text-left font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest whitespace-nowrap">
+                <th className="px-4 py-2.5 text-left font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest whitespace-nowrap">
                   Type
                 </th>
-                <th className="px-6 py-4 text-right font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest whitespace-nowrap">
+                <th className="px-4 py-2.5 text-right font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest whitespace-nowrap">
                   Amount
                 </th>
-                <th className="px-6 py-4 text-center font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest whitespace-nowrap">
+                <th className="px-4 py-2.5 text-center font-label-caps text-label-caps text-on-surface-variant uppercase tracking-widest whitespace-nowrap">
                   Actions
                 </th>
               </tr>
@@ -204,14 +223,13 @@ const Transactions = () => {
                 </tr>
               ) : (
                 paginated.map((tx) => {
-                  const style = getTransactionStyle(tx.category, tx.description, tx.type);
                   const amt = Number(tx.amount);
                   return (
                     <tr
                       key={tx.trans_id}
                       className="transition-colors hover:bg-surface-container-low/70"
                     >
-                      <td className="px-6 py-5 whitespace-nowrap">
+                      <td className="px-4 py-2.5 whitespace-nowrap">
                         <p className="text-body-sm font-bold text-on-surface">
                           {formatDate(tx.dateoftrans)}
                         </p>
@@ -219,24 +237,18 @@ const Transactions = () => {
                           {formatTime(tx.dateoftrans)}
                         </p>
                       </td>
-                      <td className="px-6 py-5 whitespace-nowrap">
+                      <td className="px-4 py-2.5 whitespace-nowrap">
                         <div className="flex items-center gap-3">
-                          <div
-                            className={`w-10 h-10 rounded-full ${style.iconBg} ${style.iconColor} flex items-center justify-center`}
-                          >
-                            <span className="material-symbols-outlined text-[20px]">
-                              {style.icon}
-                            </span>
-                          </div>
+                          <TransactionIcon category={tx.category} description={tx.description} type={tx.type} />
                           <div className="font-bold text-on-surface">
                             {tx.description}
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-5 text-body-sm text-on-surface-variant font-bold whitespace-nowrap">
+                      <td className="px-4 py-2.5 text-body-sm text-on-surface-variant font-bold whitespace-nowrap">
                         {tx.wallet_type}
                       </td>
-                      <td className="px-6 py-5 whitespace-nowrap">
+                      <td className="px-4 py-2.5 whitespace-nowrap">
                         <span
                           className={`px-3 py-1 rounded-full text-[12px] font-bold border ${
                             tx.type === "Income"
@@ -250,7 +262,7 @@ const Transactions = () => {
                         </span>
                       </td>
                       <td
-                        className={`px-6 py-5 text-right font-bold whitespace-nowrap ${
+                        className={`px-4 py-2.5 text-right font-bold whitespace-nowrap ${
                           tx.type === "Income"
                             ? "text-emerald-600"
                             : tx.type === "Transfer"
@@ -265,7 +277,7 @@ const Transactions = () => {
                             : ""}
                         {formatCurrency(amt)}
                       </td>
-                      <td className="px-6 py-5 text-center">
+                      <td className="px-4 py-2.5 text-center">
                         <button
                           type="button"
                           aria-label={`Delete transaction: ${tx.description}`}

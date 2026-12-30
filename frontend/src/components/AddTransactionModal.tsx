@@ -1,3 +1,4 @@
+import { TransactionIcon } from "@/components/TransactionIcon";
 import { dateKey, localDate } from "@/lib/planner";
 import { ReceiptScanner } from "./ReceiptScanner";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -24,21 +25,21 @@ import { cn } from "@/lib/utils";
 
 const TRANSACTION_CATEGORIES = {
   Expense: [
-    { key: "food", label: "Food", icon: "restaurant", accent: "bg-orange-50 text-orange-600 border-orange-100" },
-    { key: "transport", label: "Transport", icon: "commute", accent: "bg-emerald-50 text-emerald-600 border-emerald-100" },
-    { key: "travel", label: "Travel", icon: "flight_takeoff", accent: "bg-sky-50 text-sky-600 border-sky-100" },
-    { key: "shopping", label: "Shopping", icon: "shopping_bag", accent: "bg-purple-50 text-purple-600 border-purple-100" },
-    { key: "bills", label: "Bills", icon: "receipt_long", accent: "bg-surface-container-low text-on-surface-variant border-outline-variant" },
-    { key: "other", label: "Other", icon: "more_horiz", accent: "bg-surface-container-low text-on-surface-variant border-outline-variant" },
-    { key: "health", label: "Health", icon: "health_and_safety", accent: "bg-rose-50 text-rose-600 border-rose-100" },
+    { key: "food", label: "Food" },
+    { key: "transport", label: "Transport" },
+    { key: "travel", label: "Travel" },
+    { key: "shopping", label: "Shopping" },
+    { key: "bills", label: "Bills" },
+    { key: "other", label: "Other" },
+    { key: "health", label: "Health" },
   ],
   Income: [
-    { key: "salary", label: "Salary", icon: "payments", accent: "bg-emerald-50 text-emerald-700 border-emerald-100" },
-    { key: "bonus", label: "Bonus", icon: "redeem", accent: "bg-amber-50 text-amber-700 border-amber-100" },
-    { key: "freelance", label: "Freelance", icon: "work", accent: "bg-indigo-50 text-indigo-600 border-indigo-100" },
-    { key: "refund", label: "Refund", icon: "reply_all", accent: "bg-cyan-50 text-cyan-700 border-cyan-100" },
-    { key: "savings", label: "Savings", icon: "savings", accent: "bg-teal-50 text-teal-700 border-teal-100" },
-    { key: "other_income", label: "Other", icon: "account_balance", accent: "bg-surface-container-low text-on-surface-variant border-outline-variant" },
+    { key: "salary", label: "Salary" },
+    { key: "bonus", label: "Bonus" },
+    { key: "freelance", label: "Freelance" },
+    { key: "refund", label: "Refund" },
+    { key: "savings", label: "Savings" },
+    { key: "other_income", label: "Other" },
   ],
 } as const;
 
@@ -204,7 +205,7 @@ export function AddTransactionModal() {
         onInteractOutside={(event) => event.preventDefault()}
         showCloseButton={false}
       >
-        <DialogHeader className="border-b border-outline-variant/40 bg-surface-container-low p-6 pb-5 text-left">
+        <DialogHeader className="border-b border-outline-variant/40 bg-surface-container-low px-5 py-4 text-left">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary shadow-inner">
               <span className="material-symbols-outlined text-[20px]">
@@ -222,7 +223,7 @@ export function AddTransactionModal() {
           </div>
         </DialogHeader>
 
-        <form onSubmit={handleAddTransaction} noValidate className="min-h-0 space-y-5 overflow-y-auto overscroll-contain p-6">
+        <form onSubmit={handleAddTransaction} noValidate className="min-h-0 space-y-3.5 overflow-y-auto overscroll-contain px-5 py-4">
           {open && newTx.type === "Expense" && (
             <ReceiptScanner disabled={scanning || createTx.isPending} onBusy={setScanning}
               onScan={({ date, description, category, amount }) => {
@@ -329,7 +330,7 @@ export function AddTransactionModal() {
                 Pick one
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {categoryOptions.map((option) => {
                 const selected = newTx.category === option.key;
                 return (
@@ -337,21 +338,14 @@ export function AddTransactionModal() {
                     key={option.key}
                     type="button"
                     onClick={() => setNewTx({ ...newTx, category: option.key })}
-                    className={`flex flex-col items-start gap-2 rounded-2xl border p-3 text-left transition-all ${selected ? "border-primary bg-primary/5 shadow-sm" : "border-outline-variant bg-surface-container-lowest hover:border-outline hover:bg-surface-container-low"}`}
+                    aria-pressed={selected}
+                    className={cn(
+                      "flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl border px-2 py-1.5 text-left text-[13px] font-medium transition-colors",
+                      selected ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-outline-variant hover:bg-surface-container-low",
+                    )}
                   >
-                    <div className={`flex h-10 w-10 items-center justify-center rounded-xl border ${option.accent}`}>
-                      <span className="material-symbols-outlined text-[20px]">
-                        {option.icon}
-                      </span>
-                    </div>
-                    <div>
-                      <div className="text-sm font-bold text-on-surface">
-                        {option.label}
-                      </div>
-                      <div className="text-[11px] text-on-surface-variant">
-                        {selected ? "Selected" : "Tap to apply"}
-                      </div>
-                    </div>
+                    <TransactionIcon category={option.key} type={newTx.type} compact />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{option.label}</span>
                   </button>
                 );
               })}

@@ -1,3 +1,4 @@
+import { TransactionIcon } from "@/components/TransactionIcon";
 import { PlanSummary } from "@/components/PlanSummary";
 import { walletHasTransaction } from "@/lib/wallet-activity";
 import { Link } from "react-router-dom";
@@ -24,7 +25,6 @@ import { StyledSelect } from "@/components/ui/styled-select";
 import { useUiStore } from "@/stores/ui-store";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
 import { PageSkeleton } from "@/components/PageSkeleton";
-import { getTransactionStyle } from "@/lib/transaction-style";
 
 const EMPTY_WALLETS: Wallet[] = [];
 const EMPTY_TRANSACTIONS: Transaction[] = [];
@@ -269,14 +269,10 @@ const Dashboard = () => {
       .sort(([, a], [, b]) => b - a)
       .slice(0, 4)
       .map(([label, amount]) => {
-        const style = getTransactionStyle(label, label, "Expense");
         const percent = periodExpenses > 0 ? Math.round((amount / periodExpenses) * 100) : 0;
         return {
           label,
           amount: formatCurrency(amount),
-          icon: style.icon,
-          bg: style.iconBg,
-          text: style.iconColor,
           percent: String(percent) + "%",
         };
       });
@@ -325,7 +321,7 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 sm:space-y-4">
       <section className="flex flex-col items-start justify-between gap-4 xl:flex-row xl:items-center">
         <div className="min-w-0">
           <h1 className="font-h1 text-h1 text-on-background [overflow-wrap:anywhere] max-sm:text-2xl">Welcome back, {displayName}</h1>
@@ -337,7 +333,7 @@ const Dashboard = () => {
               value={selectedDateRange}
               onChange={(value) => { setSelectedDateRange(value as DateRangeOption); setOffset(0); }}
               options={DATE_RANGE_OPTIONS.map((option) => ({ value: option, label: option }))}
-              className="h-11 md:h-10 rounded-xl bg-surface-container-low pl-9 pr-2 text-sm font-semibold text-on-surface shadow-none hover:bg-surface-container-lowest"
+              className="h-11 md:pointer-fine:h-9 rounded-xl bg-surface-container-low pl-9 pr-2 text-sm font-semibold text-on-surface shadow-none hover:bg-surface-container-lowest"
               aria-label="Date range"
             />
             <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-on-surface-variant">
@@ -350,7 +346,7 @@ const Dashboard = () => {
               value={selectedWalletId}
               onChange={setSelectedWalletId}
               options={[{ value: "all", label: "All Wallets" }, ...wallets.map((wallet) => ({ value: String(wallet.wallet_id), label: wallet.name }))]}
-              className="h-11 md:h-10 rounded-xl bg-surface-container-low pl-9 pr-2 text-sm font-semibold text-on-surface shadow-none hover:bg-surface-container-lowest"
+              className="h-11 md:pointer-fine:h-9 rounded-xl bg-surface-container-low pl-9 pr-2 text-sm font-semibold text-on-surface shadow-none hover:bg-surface-container-lowest"
               aria-label="Wallet filter"
             />
             <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-on-surface-variant">
@@ -375,24 +371,26 @@ const Dashboard = () => {
           type="button"
           onClick={() => void walletQuery.refetch()}
           disabled={walletQuery.isFetching || walletQuery.isPaused}
-          className="ml-auto flex min-h-11 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low"
+          className="ml-auto flex min-h-11 md:pointer-fine:min-h-9 items-center gap-2 rounded-xl px-3 text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low"
           aria-label="Refresh balances and transactions"
         >
           <RefreshCw size={15} className={walletQuery.isFetching ? "motion-safe:animate-spin" : ""} />
-          {walletQuery.isFetching ? "Refreshing…" : walletQuery.isPaused ? "Offline" : "Updated " + new Date(walletQuery.dataUpdatedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+          {walletQuery.isFetching ? "Refreshing…" : walletQuery.isPaused ? "Offline" : (
+            <span className="max-[370px]:sr-only"><span className="hidden sm:inline">Updated </span>{new Date(walletQuery.dataUpdatedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
+          )}
         </button>
       </section>
 
-      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-5">
+      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
         {metrics.map(({ label, amount, Icon, detail, color }, index) => (
-          <div key={label} className={`min-w-0 rounded-2xl border p-4 shadow-sm [overflow-wrap:anywhere] lg:p-5 ${index === 0
+          <div key={label} className={`min-w-0 rounded-2xl border p-3 shadow-sm [overflow-wrap:anywhere] sm:p-4 ${index === 0
             ? "border-transparent bg-linear-to-br from-[#003527] to-[#09664d] text-white"
             : "border-outline-variant bg-surface-container-lowest text-on-surface"}`}>
-            <div className="flex items-center justify-between gap-1 text-sm font-semibold">
+            <div className="flex items-center justify-between gap-1 text-[13px] font-semibold sm:text-sm">
               {label}
               <Icon className={color + " shrink-0"} size={19} aria-hidden />
             </div>
-            <div className="my-2 text-lg font-bold tracking-tight tabular-nums sm:text-2xl">
+            <div className="my-1 text-lg font-bold sm:my-2 tracking-tight tabular-nums sm:text-2xl">
               {formatCurrency(amount)}
             </div>
             <div className={index === 0 ? "text-xs text-emerald-100" : "text-xs text-on-surface-variant"}>{detail}</div>
@@ -402,8 +400,8 @@ const Dashboard = () => {
 
       <PlanSummary />
 
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-[1.35fr_1fr]">
-        <div className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm sm:p-lg">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[1.35fr_1fr]">
+        <div className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm">
           <div className="mb-lg flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-h3 text-h3 text-primary">Cash flow</h3>
             <div className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
@@ -489,11 +487,11 @@ const Dashboard = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm sm:p-lg">
+        <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-4 shadow-sm">
           <div className="mb-lg flex items-center justify-between">
             <h3 className="font-h3 text-h3 text-primary">Top spending categories</h3>
           </div>
-          <div className="space-y-5">
+          <div className="space-y-3 sm:space-y-4">
             {topCategories.length === 0 ? (
               <p className="py-8 text-center text-body-sm text-on-surface-variant">
                 No expenses in this period
@@ -504,12 +502,10 @@ const Dashboard = () => {
                   key={category.label}
                   className="flex items-center gap-4 py-2"
                 >
-                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${category.bg} ${category.text}`}>
-                    <span className="material-symbols-outlined">{category.icon}</span>
-                  </div>
+                  <TransactionIcon category={category.label} />
                   <div className="min-w-0 flex-1">
                     <div className="mb-1 flex flex-wrap items-end justify-between gap-x-2">
-                      <span className="truncate font-bold text-on-background">{category.label}</span>
+                      <span className="truncate font-bold capitalize text-on-background">{category.label}</span>
                       <span className="text-body-sm font-bold text-on-background"><span className="mr-2 text-xs font-medium text-on-surface-variant">{category.percent}</span>{category.amount}</span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high">
@@ -527,7 +523,7 @@ const Dashboard = () => {
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm">
-        <div className="flex items-center justify-between gap-2 border-b border-outline-variant/40 p-4 sm:p-lg">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/40 px-4 py-3 md:pr-14">
           <h3 className="font-h3 text-h3 text-primary">Recent activity</h3>
           <Link to="/transactions" onClick={() => {
             const store = useUiStore.getState();
@@ -539,19 +535,19 @@ const Dashboard = () => {
           <table className="w-full text-left max-lg:[&_td]:px-3 max-lg:[&_th]:px-3">
             <thead>
               <tr className="border-b border-outline-variant/40 bg-surface-container-low">
-                <th className="px-lg py-3 font-label-caps text-label-caps uppercase text-on-surface-variant">
+                <th className="px-4 py-2.5 font-label-caps text-label-caps uppercase text-on-surface-variant">
                   Transaction
                 </th>
-                <th className="hidden lg:table-cell px-lg py-3 font-label-caps text-label-caps uppercase text-on-surface-variant">
+                <th className="hidden lg:table-cell px-4 py-2.5 font-label-caps text-label-caps uppercase text-on-surface-variant">
                   Type
                 </th>
-                <th className="hidden lg:table-cell px-lg py-3 font-label-caps text-label-caps uppercase text-on-surface-variant">
+                <th className="hidden lg:table-cell px-4 py-2.5 font-label-caps text-label-caps uppercase text-on-surface-variant">
                   Wallet
                 </th>
-                <th className="hidden lg:table-cell px-lg py-3 font-label-caps text-label-caps uppercase text-on-surface-variant">
+                <th className="hidden lg:table-cell px-4 py-2.5 font-label-caps text-label-caps uppercase text-on-surface-variant">
                   Date
                 </th>
-                <th className="px-lg py-3 text-right font-label-caps text-label-caps uppercase text-on-surface-variant">
+                <th className="px-4 py-2.5 text-right font-label-caps text-label-caps uppercase text-on-surface-variant">
                   Amount
                 </th>
               </tr>
@@ -565,16 +561,13 @@ const Dashboard = () => {
                 </tr>
               ) : (
                 recentTx.map((tx) => {
-                  const style = getTransactionStyle(tx.category, tx.description, tx.type);
                   const amount = Number(tx.amount);
 
                   return (
                     <tr key={tx.trans_id} className="transition-colors hover:bg-surface-container-low/70">
-                      <td className="px-lg py-4">
+                      <td className="px-4 py-2.5">
                         <div className="flex items-center gap-3">
-                          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${style.iconBg} ${style.iconColor}`}>
-                            <span className="material-symbols-outlined">{style.icon}</span>
-                          </div>
+                          <TransactionIcon category={tx.category} description={tx.description} type={tx.type} />
                           <div>
                             <div className="font-bold text-on-background [overflow-wrap:anywhere]">{tx.description}</div>
                             <div className="text-xs text-on-surface-variant lg:hidden">{formatDate(tx.dateoftrans)} · {tx.wallet_type} · {tx.type}</div>
@@ -586,7 +579,7 @@ const Dashboard = () => {
                           </div>
                         </div>
                       </td>
-                      <td className="hidden px-lg py-4 whitespace-nowrap lg:table-cell">
+                      <td className="hidden px-4 py-2.5 whitespace-nowrap lg:table-cell">
                         <span
                           className={`rounded-full border px-3 py-1 text-[12px] font-bold ${
                             tx.type === "Income"
@@ -599,14 +592,14 @@ const Dashboard = () => {
                           {tx.type}
                         </span>
                       </td>
-                      <td className="hidden px-lg py-4 lg:table-cell text-body-sm font-bold text-on-surface-variant">
+                      <td className="hidden px-4 py-2.5 lg:table-cell text-body-sm font-bold text-on-surface-variant">
                         {tx.wallet_type}
                       </td>
-                      <td className="hidden px-lg py-4 lg:table-cell text-body-sm text-on-surface-variant">
+                      <td className="hidden px-4 py-2.5 lg:table-cell text-body-sm text-on-surface-variant">
                         {formatDate(tx.dateoftrans)}
                       </td>
                       <td
-                        className={`px-lg py-4 text-right font-bold whitespace-nowrap max-lg:text-sm ${
+                        className={`px-4 py-2.5 text-right font-bold whitespace-nowrap max-lg:text-sm ${
                           tx.type === "Income"
                             ? "text-emerald-600"
                             : tx.type === "Transfer"
