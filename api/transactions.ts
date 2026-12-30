@@ -1,3 +1,4 @@
+import { fundedWallet } from '../server/wallet-balance.js';
 import { neon } from '@neondatabase/serverless';
 import { requireAccount } from './auth-helper.js';
 import {
@@ -21,10 +22,6 @@ interface WalletRow {
   wallet_id: number;
   name: string;
   status: string | null;
-}
-
-interface BalanceRow {
-  current_balance: string | number;
 }
 
 const sql = neon(process.env.DATABASE_URL!);
@@ -248,99 +245,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const toWalletId = body.to_wallet_id;
         const amountNum = body.amount;
 
-        const walletRows = await sql`
-          SELECT wallet_id, name, status
-          FROM wallets
-          WHERE account_id = ${account.acc_id}
-            AND wallet_id IN (${fromWalletId}, ${toWalletId})
-        ` as WalletRow[];
-
-        if (walletRows.length !== 2) {
-          return res.status(404).json({ error: 'One or both wallets not found' });
+        // Lock both sides in ID order. Read Committed gives the next statement
+        // a fresh balance after a concurrent transfer or savings deposit finishes.
+        const [walletRows, transferRows] = await sql.transaction([
+          sql`SELECT wallet_id, status FROM wallets
+              WHERE account_id = ${account.acc_id} AND wallet_id IN (${fromWalletId}, ${toWalletId})
+              ORDER BY wallet_id FOR UPDATE`,
+          sql`WITH source AS (${fundedWallet(sql, account.acc_id, fromWalletId, amountNum)})
+              INSERT INTO transactions (description, type, wallet_type, wallet_id, category,
+                transfer_from_wallet_id, transfer_to_wallet_id, amount, account_id, dateoftrans)
+              SELECT 'Transfer ' || s.name || ' to ' || d.name, 'Transfer', s.name, s.wallet_id,
+                'transfer', s.wallet_id, d.wallet_id, ${amountNum}, d.account_id, NOW()
+              FROM source s CROSS JOIN wallets d
+              WHERE d.account_id = ${account.acc_id} AND d.wallet_id = ${toWalletId}
+                AND UPPER(d.status) = 'ACTIVE'
+              RETURNING *`,
+        ], { isolationLevel: 'ReadCommitted' });
+        if (walletRows.length !== 2) return res.status(404).json({ error: 'One or both wallets not found' });
+        if (walletRows.some(row => String(row.status).toUpperCase() !== 'ACTIVE')) {
+          return res.status(400).json({ error: 'Choose two active wallets.' });
         }
-
-        const fromWallet = walletRows.find(w => Number(w.wallet_id) === fromWalletId);
-        const toWallet = walletRows.find(w => Number(w.wallet_id) === toWalletId);
-
-        if (!fromWallet || !toWallet) {
-          return res.status(404).json({ error: 'One or both wallets not found' });
-        }
-
-        const fromStatus = String(fromWallet.status || '').toUpperCase();
-        const toStatus = String(toWallet.status || '').toUpperCase();
-        if (fromStatus && fromStatus !== 'ACTIVE') {
-          return res.status(400).json({ error: `Source wallet "${fromWallet.name}" is not ACTIVE` });
-        }
-        if (toStatus && toStatus !== 'ACTIVE') {
-          return res.status(400).json({ error: `Destination wallet "${toWallet.name}" is not ACTIVE` });
-        }
-
-        const balanceRows = await sql`
-          SELECT
-            (
-              w.initial_balance +
-              COALESCE(SUM(CASE
-                WHEN t.type = 'Income' AND t.wallet_id = w.wallet_id THEN t.amount
-                WHEN t.type = 'Transfer' AND t.transfer_to_wallet_id = w.wallet_id THEN t.amount
-                WHEN t.type = 'Transfer'
-                  AND t.transfer_to_wallet_id IS NULL
-                  AND t.wallet_id = w.wallet_id
-                  AND (t.description ILIKE 'Transfer from%' OR t.description ILIKE 'Transfer In from%')
-                THEN t.amount
-                ELSE 0 END), 0) -
-              COALESCE(SUM(CASE
-                WHEN t.type = 'Expense' AND t.wallet_id = w.wallet_id THEN t.amount
-                WHEN t.type = 'Transfer' AND t.transfer_from_wallet_id = w.wallet_id THEN t.amount
-                WHEN t.type = 'Transfer'
-                  AND t.transfer_from_wallet_id IS NULL
-                  AND t.wallet_id = w.wallet_id
-                  AND (t.description ILIKE 'Transfer to%' OR t.description ILIKE 'Transfer Out to%')
-                THEN t.amount
-                ELSE 0 END), 0)
-            ) AS current_balance
-          FROM wallets w
-          LEFT JOIN transactions t
-            ON t.account_id = w.account_id
-          WHERE w.account_id = ${account.acc_id}
-            AND w.wallet_id = ${fromWalletId}
-          GROUP BY w.wallet_id
-        ` as BalanceRow[];
-
-        const currentBalance = Number(balanceRows?.[0]?.current_balance ?? 0);
-        if (currentBalance < amountNum) {
-          return res.status(400).json({
-            error: `Insufficient funds in source wallet. Available: ${currentBalance.toFixed(2)}`
-          });
-        }
-
-        const now = new Date();
-        const transferRows = await sql`
-          INSERT INTO transactions (
-            description,
-            type,
-            wallet_type,
-            wallet_id,
-            category,
-            transfer_from_wallet_id,
-            transfer_to_wallet_id,
-            amount,
-            account_id,
-            dateoftrans
-          )
-          VALUES (
-            ${`Transfer ${fromWallet.name} to ${toWallet.name}`},
-            'Transfer',
-            ${fromWallet.name},
-            ${fromWalletId},
-            ${'transfer'},
-            ${fromWalletId},
-            ${toWalletId},
-            ${amountNum},
-            ${account.acc_id},
-            ${now}
-          )
-          RETURNING trans_id, description, type, wallet_type, wallet_id, category, transfer_from_wallet_id, transfer_to_wallet_id, amount, account_id, dateoftrans
-        `;
+        if (!transferRows.length) return res.status(400).json({ error: 'Insufficient funds in source wallet.' });
 
         return res.status(201).json({
           success: true,

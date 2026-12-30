@@ -40,7 +40,7 @@ export const createTransactionSchema = z
 export const transferFundsSchema = z.object({
   from_wallet_id: idFromBody,
   to_wallet_id: idFromBody,
-  amount: positiveAmount,
+  amount: positiveAmount.max(9999999999.99).multipleOf(0.01),
 }).refine((data) => data.from_wallet_id !== data.to_wallet_id, {
   message: 'Cannot transfer to the same wallet',
   path: ['to_wallet_id'],
