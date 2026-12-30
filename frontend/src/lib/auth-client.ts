@@ -62,7 +62,8 @@ export async function getAccessToken(
     }
 
     if (token) {
-      sessionUser = sessionResult.data?.user ?? null;
+      const user = sessionResult.data?.user;
+      sessionUser = user?.email ? { name: user.name, email: user.email } : null;
       inMemoryAccessToken = token;
       return token;
     }
