@@ -27,11 +27,9 @@ interface UiState {
   txTypeFilter: string;
   txWalletFilter: string;
   txPage: number;
-  setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebar: () => void;
   setMobileSidebarOpen: (open: boolean) => void;
   setFabOpen: (open: boolean) => void;
-  toggleFab: () => void;
   setTheme: (theme: ThemeMode) => void;
   setHighContrast: (enabled: boolean) => void;
   setShowCurrencySymbol: (enabled: boolean) => void;
@@ -40,16 +38,14 @@ interface UiState {
   setTxWalletFilter: (filter: string) => void;
   setTxPage: (page: number) => void;
   resetTxFilters: () => void;
+  openEntry: (type: "Income" | "Expense" | "Transfer", walletId?: string) => void;
   addModalOpen: boolean;
   setAddModalOpen: (open: boolean) => void;
   addModalDefaultType: string;
-  setAddModalDefaultType: (type: string) => void;
   addModalDefaultWalletId: string;
-  setAddModalDefaultWalletId: (walletId: string) => void;
   transferModalOpen: boolean;
   setTransferModalOpen: (open: boolean) => void;
   transferModalFromWalletId: string;
-  setTransferModalFromWalletId: (walletId: string) => void;
 }
 
 export const useUiStore = create<UiState>()(
@@ -65,12 +61,10 @@ export const useUiStore = create<UiState>()(
       txTypeFilter: "All Types",
       txWalletFilter: "All Wallets",
       txPage: 1,
-      setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
       toggleSidebar: () =>
         set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setMobileSidebarOpen: (mobileSidebarOpen) => set({ mobileSidebarOpen }),
       setFabOpen: (fabOpen) => set({ fabOpen }),
-      toggleFab: () => set((s) => ({ fabOpen: !s.fabOpen })),
       setTheme: (theme) => {
         applyDocumentTheme(theme);
         set({ theme });
@@ -91,18 +85,16 @@ export const useUiStore = create<UiState>()(
           txWalletFilter: "All Wallets",
           txPage: 1,
         }),
+      openEntry: (type, walletId = "") => set(type === "Transfer"
+        ? { fabOpen: false, transferModalOpen: true, transferModalFromWalletId: walletId }
+        : { fabOpen: false, addModalOpen: true, addModalDefaultType: type, addModalDefaultWalletId: walletId }),
       addModalOpen: false,
       setAddModalOpen: (addModalOpen) => set({ addModalOpen }),
       addModalDefaultType: "Expense",
-      setAddModalDefaultType: (addModalDefaultType) => set({ addModalDefaultType }),
       addModalDefaultWalletId: "",
-      setAddModalDefaultWalletId: (addModalDefaultWalletId) =>
-        set({ addModalDefaultWalletId }),
       transferModalOpen: false,
       setTransferModalOpen: (transferModalOpen) => set({ transferModalOpen }),
       transferModalFromWalletId: "",
-      setTransferModalFromWalletId: (transferModalFromWalletId) =>
-        set({ transferModalFromWalletId }),
     }),
     {
       name: "centra-ui",

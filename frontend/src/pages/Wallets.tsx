@@ -1,7 +1,8 @@
-import { walletHasTransaction } from "@/lib/wallet-activity";
+import { TransactionIcon } from "@/components/TransactionIcon";
+import { RemovalDialog } from "@/components/RemovalDialog";
+import { groupWalletActivity } from "@/lib/wallet-activity";
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
-import { m, useReducedMotion } from "framer-motion";
+import { Archive, ArrowDownLeft, ArrowRightLeft, ArrowUpRight, ChevronRight, Ellipsis, Eye, EyeOff, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import {
   useCreateWallet,
   useDeleteWallet,
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogClose,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -27,12 +29,11 @@ import { StyledSelect } from "@/components/ui/styled-select";
 import FieldError from "@/components/FieldError";
 import { cn } from "@/lib/utils";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
-import { CountUpValue } from "@/components/CountUpValue";
+import { BalanceAmount, FinanceSummary, Landscape } from "@/components/FinanceSummary";
 import {
-  getWalletProviderPreset,
-  inferWalletProviderKey,
-  WALLET_PROVIDER_OPTIONS,
+  WALLET_TYPES,
   WalletCardFace,
+  WalletIdentity,
 } from "@/components/wallets/WalletCardFace";
 import { PageSkeleton } from "@/components/PageSkeleton";
 
@@ -52,13 +53,6 @@ function validateInitialBalance(value: string) {
 
 const EMPTY_WALLETS: Wallet[] = [];
 const EMPTY_TRANSACTIONS: Transaction[] = [];
-const WALLET_TYPES = [
-  "E-Wallet",
-  "Bank Account",
-  "Cash",
-  "Credit Card",
-  "Investment",
-] as const;
 
 function formatDate(date: string): string {
   return new Date(date).toLocaleDateString("en-PH", {
@@ -78,22 +72,52 @@ function transactionAmountLabel(
   formatCurrency: (amount: number) => string,
 ) {
   const amount = formatCurrency(Number(transaction.amount));
-  if (transaction.type === "Income") {
-    return { label: `+${amount}`, tone: "text-emerald-700 dark:text-emerald-300" };
-  }
-  if (transaction.type === "Expense") {
-    return { label: `-${amount}`, tone: "text-rose-700 dark:text-rose-300" };
-  }
-  if (transaction.transfer_to_wallet_id === walletId) {
-    return { label: `+${amount}`, tone: "text-emerald-700 dark:text-emerald-300" };
-  }
-  return { label: `-${amount}`, tone: "text-on-surface" };
+  const credit = transaction.type === "Income" ||
+    (transaction.type !== "Expense" && transaction.transfer_to_wallet_id === walletId);
+  return credit
+    ? { label: `+${amount}`, tone: "text-emerald-700 dark:text-emerald-300" }
+    : { label: `-${amount}`, tone: "text-on-surface" };
+}
+
+const primary = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[999px] bg-on-surface px-3 text-[13px] font-semibold text-surface-container-lowest hover:opacity-85 disabled:opacity-50 pointer-coarse:min-h-11 sm:px-4";
+const iconButton = "inline-flex size-9 items-center justify-center rounded-[999px] text-on-surface-variant hover:bg-on-surface/5 pointer-coarse:size-11";
+
+function WalletOptions({ active, pending, onEdit, onArchive, onDelete }: {
+  active: boolean;
+  pending: boolean;
+  onEdit: () => void;
+  onArchive: () => void;
+  onDelete: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative" onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }} onKeyDown={event => {
+      if (open && event.key === "Escape") {
+        event.stopPropagation();
+        setOpen(false);
+        event.currentTarget.querySelector("button")?.focus();
+      }
+    }}>
+      <button className={iconButton} aria-label="Wallet options" aria-expanded={open} onClick={() => setOpen(!open)}><Ellipsis size={20} /></button>
+      {open && (
+        <div className="absolute right-0 z-10 w-44 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-1 shadow-lg [&>button]:flex [&>button]:min-h-10 [&>button]:w-full [&>button]:items-center [&>button]:gap-3 [&>button]:rounded-lg [&>button]:px-3 [&>button]:text-sm [&>button]:hover:bg-on-surface/5">
+          <button onClick={onEdit}><Pencil size={16} /> Edit wallet</button>
+          <button disabled={pending} onClick={() => { setOpen(false); onArchive(); }}><Archive size={16} /> {active ? "Archive" : "Restore"}</button>
+          <button className="text-error" onClick={onDelete}><Trash2 size={16} /> Delete wallet</button>
+        </div>
+      )}
+    </div>
+  );
 }
 
 const Wallets = () => {
-  const reduceMotion = useReducedMotion();
   const formatCurrency = useCurrencyFormatter();
   const showCurrencySymbol = useUiStore((state) => state.showCurrencySymbol);
+  const [hidden, setHidden] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const display = (amount: number) => hidden ? "••••" : formatCurrency(amount);
   const walletQuery = useWallets();
   const transactionQuery = useTransactions();
   const wallets = walletQuery.data ?? EMPTY_WALLETS;
@@ -103,15 +127,7 @@ const Wallets = () => {
   const updateWallet = useUpdateWallet();
   const deleteWallet = useDeleteWallet();
 
-  const setAddModalOpen = useUiStore((state) => state.setAddModalOpen);
-  const setAddModalDefaultType = useUiStore((state) => state.setAddModalDefaultType);
-  const setAddModalDefaultWalletId = useUiStore(
-    (state) => state.setAddModalDefaultWalletId,
-  );
-  const setTransferModalOpen = useUiStore((state) => state.setTransferModalOpen);
-  const setTransferModalFromWalletId = useUiStore(
-    (state) => state.setTransferModalFromWalletId,
-  );
+  const openEntry = useUiStore((state) => state.openEntry);
 
   const [filter, setFilter] = useState<WalletFilter>("ALL");
   const [search, setSearch] = useState("");
@@ -119,9 +135,8 @@ const Wallets = () => {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editingWallet, setEditingWallet] = useState<Wallet | null>(null);
-  const [walletToDelete, setWalletToDelete] = useState<Wallet | null>(null);
+  const [removalOpen, setRemovalOpen] = useState(false);
   const [form, setForm] = useState({
-    provider: "custom",
     name: "",
     type: "E-Wallet",
     initial_balance: "",
@@ -135,10 +150,6 @@ const Wallets = () => {
     () => wallets.filter(isWalletActive),
     [wallets],
   );
-  const archivedWallets = useMemo(
-    () => wallets.filter((wallet) => !isWalletActive(wallet)),
-    [wallets],
-  );
   const totalBalance = wallets.reduce(
     (sum, wallet) => sum + Number(wallet.calculated_balance || 0),
     0,
@@ -148,18 +159,7 @@ const Wallets = () => {
     0,
   );
 
-  const activityCounts = useMemo(() => {
-    const counts = new Map<number, number>();
-    for (const wallet of wallets) {
-      counts.set(
-        wallet.wallet_id,
-        transactions.filter((transaction) =>
-          walletHasTransaction(transaction, wallet.wallet_id),
-        ).length,
-      );
-    }
-    return counts;
-  }, [transactions, wallets]);
+  const activity = useMemo(() => groupWalletActivity(transactions), [transactions]);
 
   const visibleWallets = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -178,42 +178,12 @@ const Wallets = () => {
 
   const selectedWallet =
     wallets.find((wallet) => wallet.wallet_id === selectedWalletId) ?? null;
-  const selectedTransactions = selectedWallet
-    ? transactions
-        .filter((transaction) =>
-          walletHasTransaction(transaction, selectedWallet.wallet_id),
-        )
-        .slice(0, 5)
-    : [];
-  const selectedFlow = selectedWallet
-    ? transactions.reduce(
-        (totals, transaction) => {
-          if (!walletHasTransaction(transaction, selectedWallet.wallet_id)) {
-            return totals;
-          }
-          const amount = Number(transaction.amount);
-          if (
-            transaction.type === "Income" ||
-            transaction.transfer_to_wallet_id === selectedWallet.wallet_id
-          ) {
-            totals.in += amount;
-          }
-          if (
-            transaction.type === "Expense" ||
-            transaction.transfer_from_wallet_id === selectedWallet.wallet_id
-          ) {
-            totals.out += amount;
-          }
-          return totals;
-        },
-        { in: 0, out: 0 },
-      )
-    : { in: 0, out: 0 };
-
+  const selectedActivity = selectedWallet && activity.get(selectedWallet.wallet_id);
+  const selectedTransactions = selectedActivity?.transactions ?? EMPTY_TRANSACTIONS;
 
   function openCreate() {
     setEditingWallet(null);
-    setForm({ provider: "custom", name: "", type: "E-Wallet", initial_balance: "" });
+    setForm({ name: "", type: "E-Wallet", initial_balance: "" });
     setFormError("");
     setFieldErrors({});
     setFormOpen(true);
@@ -222,7 +192,6 @@ const Wallets = () => {
   function openEdit(wallet: Wallet) {
     setEditingWallet(wallet);
     setForm({
-      provider: inferWalletProviderKey(wallet.type),
       name: wallet.name,
       type: wallet.type,
       initial_balance: String(Number(wallet.initial_balance)),
@@ -291,29 +260,30 @@ const Wallets = () => {
     }
   }
 
+  const walletToDelete = removalOpen ? selectedWallet : null;
+  const linked = walletToDelete && (selectedTransactions.length > 0 ||
+    transactions.some(tx => tx.wallet_id == null && tx.wallet_type === walletToDelete.name));
+
   async function confirmDelete() {
-    if (!walletToDelete) return;
+    if (!walletToDelete || deleteWallet.isPending || updateWallet.isPending) return;
     setDeleteError("");
     try {
-      await deleteWallet.mutateAsync(walletToDelete.wallet_id);
-      setWalletToDelete(null);
-      if (selectedWalletId === walletToDelete.wallet_id) {
-        setSelectedWalletId(null);
+      if (linked) {
+        if (!isWalletActive(walletToDelete)) return;
+        await updateWallet.mutateAsync({
+          wallet_id: walletToDelete.wallet_id,
+          name: walletToDelete.name,
+          type: walletToDelete.type,
+          status: "ARCHIVED",
+        });
+      } else {
+        await deleteWallet.mutateAsync(walletToDelete.wallet_id);
       }
+      setRemovalOpen(false);
+      setSelectedWalletId(null);
     } catch (error: unknown) {
       setDeleteError(error instanceof Error ? error.message : "Could not delete wallet");
     }
-  }
-
-  function openTransaction(wallet: Wallet, type: "Income" | "Expense") {
-    setAddModalDefaultType(type);
-    setAddModalDefaultWalletId(String(wallet.wallet_id));
-    setAddModalOpen(true);
-  }
-
-  function openTransfer(walletId = "") {
-    setTransferModalFromWalletId(walletId);
-    setTransferModalOpen(true);
   }
 
   if (walletQuery.isPending || transactionQuery.isPending) {
@@ -336,212 +306,152 @@ const Wallets = () => {
     );
   }
 
+  const visibilityButton = (
+    <button className={iconButton} aria-label={hidden ? "Show amounts" : "Hide amounts"} onClick={() => setHidden(!hidden)}>
+      {hidden ? <EyeOff size={16} /> : <Eye size={16} />}
+    </button>
+  );
+
   return (
-    <div className="min-h-screen w-full min-w-0 max-w-full space-y-3 overflow-x-hidden pb-24 animate-fade-in">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="font-h1 text-h1 text-on-surface">Wallets</h1>
-          <p className="font-body-sm text-body-sm text-on-surface-variant">See where your money lives, review activity, and move funds between accounts.</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Button variant="outline" className="min-h-11" onClick={() => openTransfer()} disabled={activeWallets.length < 2}>
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">swap_horiz</span>Transfer
-          </Button>
-          <Button
-            className="min-h-11"
-            onClick={openCreate}
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>Add wallet
-          </Button>
+    <div className="w-full min-w-0 space-y-4 text-on-surface animate-fade-in">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-h1 text-h1">Wallets</h1>
+        <div className="flex gap-1">
+          <button aria-label="Transfer" className="inline-flex min-h-9 items-center gap-1.5 rounded-[999px] px-3 text-sm font-medium hover:bg-on-surface/5 disabled:opacity-45 pointer-coarse:min-h-11" onClick={() => openEntry("Transfer")} disabled={activeWallets.length < 2}>
+            <ArrowRightLeft size={16} /> <span className="max-[370px]:hidden">Transfer</span>
+          </button>
+          <button className={primary} onClick={openCreate}><Plus size={16} /> Add wallet</button>
         </div>
       </header>
-      <section className="relative overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low p-6 shadow-sm sm:p-7">
-        <div className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-primary/5 blur-2xl" />
-        <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(22rem,1fr)] lg:items-end">
-          <div className="min-w-0">
-            <div className="text-xs font-extrabold uppercase tracking-[0.16em] text-primary">Portfolio balance</div>
-            <p className="mt-3 text-4xl font-extrabold tracking-[-0.055em] text-primary sm:text-5xl">
-              <CountUpValue value={totalBalance} formatValue={formatCurrency} />
-            </p>
-            <p className="mt-3 text-sm font-medium text-on-surface-variant">
-              Across <CountUpValue value={wallets.length} formatValue={(value) => String(Math.round(value))} /> {wallets.length === 1 ? "account" : "accounts"}
-            </p>
-          </div>
-          <dl className="grid min-w-0 grid-cols-3 border-t border-outline-variant pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-            {[
-              { label: "Active funds", value: activeBalance, format: formatCurrency },
-              { label: "Active", value: activeWallets.length, format: (value: number) => String(Math.round(value)) },
-              { label: "Activity", value: transactions.length, format: (value: number) => String(Math.round(value)) },
-            ].map((stat, index) => (
-              <div key={stat.label} className={index ? "border-l border-outline-variant pl-5" : ""}>
-                <dt className="text-[10px] font-extrabold uppercase tracking-wider text-on-surface-variant/70">{stat.label}</dt>
-                <dd className="mt-2 truncate text-base font-extrabold text-primary">
-                  <CountUpValue value={stat.value} formatValue={stat.format} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-      {actionError ? <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200">{actionError}</div> : null}
-      <section aria-labelledby="accounts-heading">
-        <div className="mb-4 flex min-w-0 flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0">
-            <h2 id="accounts-heading" className="text-xl font-extrabold tracking-tight text-on-background">Accounts</h2>
-            <p className="mt-1 text-sm text-on-surface-variant">Select an account to manage it and review recent activity.</p>
-          </div>
-          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-            <label className="relative block min-w-0 sm:w-[186px]">
+      <FinanceSummary label={<span className="flex h-6 items-center gap-1">Total balance {visibilityButton}</span>} value={display(activeBalance)} caption="Across active wallets">
+        <div><dt>All wallets</dt><dd>{display(totalBalance)}</dd></div>
+        <div><dt>Active accounts</dt><dd>{activeWallets.length} of {wallets.length}</dd></div>
+        <div><dt>Transactions</dt><dd>{transactions.length}</dd></div>
+      </FinanceSummary>
+      <section aria-labelledby="accounts-heading" className="rounded-[20px] border border-outline-variant/60 bg-surface-container-lowest p-4 sm:px-6">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="accounts-heading" className="text-lg font-semibold tracking-tight">My wallets</h2>
+          <div className="flex min-w-0 flex-wrap gap-2">
+            <label className="relative min-w-0 flex-1 basis-32 max-[375px]:basis-full sm:w-44 sm:basis-44">
               <span className="sr-only">Search wallets</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant/70" aria-hidden="true" />
-              <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search accounts" className="h-11 md:h-10 bg-surface-container-low pl-10 text-xs font-medium text-on-surface shadow-none placeholder:text-on-surface-variant/70 hover:bg-surface-container-lowest" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-on-surface-variant" aria-hidden="true" />
+              <Input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search" className="pl-9 shadow-none" />
             </label>
-          <div className="grid h-11 md:h-10 min-w-0 grid-cols-3 rounded-xl border border-outline-variant bg-surface-container-low p-1 sm:w-[272px]" aria-label="Wallet filters">
-              {([["ALL", "All", wallets.length], ["ACTIVE", "Active", activeWallets.length], ["ARCHIVED", "Archived", archivedWallets.length]] as const).map(([value, label, count]) => (
-                <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className={"h-full min-h-0 whitespace-nowrap rounded-xl px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98] motion-reduce:transform-none " + (filter === value ? "bg-surface-container-lowest text-primary shadow-sm" : "text-on-surface-variant")}>
-                  {label} <span className="opacity-60">{count}</span>
+            <div className="inline-flex items-stretch rounded-xl bg-on-surface/5 p-1" role="group" aria-label="Wallet filters">
+              {([["ALL", "All"], ["ACTIVE", "Active"], ["ARCHIVED", "Archived"]] as const).map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}
+                  className="min-h-7 rounded-lg px-2.5 text-xs font-medium text-on-surface-variant aria-pressed:bg-surface-container-lowest aria-pressed:text-on-surface aria-pressed:shadow-sm pointer-coarse:min-h-10">
+                  {label}
                 </button>
               ))}
             </div>
           </div>
         </div>
-        <div className="min-w-0">
-          <div className="min-w-0">
-            {visibleWallets.length ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {visibleWallets.map((wallet) => {
-                const selected = selectedWallet?.wallet_id === wallet.wallet_id;
-                const activityCount = activityCounts.get(wallet.wallet_id) ?? 0;
-                return (
-                  <m.button
-                    key={wallet.wallet_id}
-                    type="button"
-                    data-custom-interaction
-                    aria-label={`${wallet.name}, ${formatCurrency(Number(wallet.calculated_balance))}, ${activityCount} ${activityCount === 1 ? "transaction" : "transactions"}`}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setSelectedWalletId(wallet.wallet_id);
-                      setDetailsOpen(true);
-                    }}
-                    layout={!reduceMotion}
-                    animate={reduceMotion ? undefined : selected ? { y: -2, scale: 1.008 } : { y: 0, scale: 1 }}
-                    whileHover={reduceMotion ? { opacity: 0.92 } : { y: -6, scale: 1.012, rotateX: 1.2, rotateY: -1.2 }}
-                    whileTap={reduceMotion ? { opacity: 0.8 } : { scale: 0.975, y: 0 }}
-                    transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 280, damping: 24, mass: 0.72 }}
-                    className={cn(
-                      "group relative isolate w-full rounded-[1.7rem] p-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transform-none",
-                      selected
-                        ? "shadow-[0_12px_28px_rgba(12,74,52,0.13)]"
-                        : "hover:bg-surface-container-high",
-                    )}
-                  >
-                    {selected ? (
-                      <m.span
-                        layoutId={reduceMotion ? undefined : "selected-wallet-card"}
-                        className="pointer-events-none absolute inset-0 -z-10 rounded-[1.7rem] bg-primary-fixed"
-                        transition={{ type: "spring", stiffness: 340, damping: 30, mass: 0.72 }}
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                    <WalletCardFace
-                      name={wallet.name}
-                      type={wallet.type}
-                      walletId={wallet.wallet_id}
-                      balance={Number(wallet.calculated_balance)}
-                      status={wallet.status}
-                      formatCurrency={formatCurrency}
-                    />
-                    <span className="flex items-center justify-between gap-3 px-3 pb-1 pt-3 text-[11px] font-semibold text-on-surface-variant">
-                      <span>{activityCount} {activityCount === 1 ? "transaction" : "transactions"}</span>
-                      <span className={cn("flex items-center gap-1 font-bold", selected ? "text-primary" : "text-on-surface-variant/70") }>
-                        View account
-                        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">arrow_forward</span>
-                      </span>
-                    </span>
-                  </m.button>
-                );
-              })}
-            </div> : (
-              <div className="flex min-h-[19rem] flex-col items-center justify-center rounded-2xl border border-outline-variant bg-surface-container-lowest px-6 py-10 text-center shadow-[0_8px_24px_rgba(15,23,42,0.04)] sm:px-12">
-                <span className="flex h-16 w-16 items-center justify-center rounded-2xl border border-outline-variant bg-surface-container-low text-primary">
-                  <span className="material-symbols-outlined text-[28px]" aria-hidden="true">account_balance_wallet</span>
-                </span>
-                <h3 className="mt-5 text-lg font-extrabold tracking-tight text-on-surface">{wallets.length ? "No matching accounts" : "Add your first wallet"}</h3>
-                <p className="mt-2 max-w-[28rem] text-sm leading-6 text-on-surface-variant">
-                  {wallets.length ? "Try another search or switch the account filter." : "Start with the account you use most. Your dashboard will update as soon as it is created."}
-                </p>
-                <Button className="mt-6 min-h-11 px-5 shadow-sm" onClick={wallets.length ? () => { setSearch(""); setFilter("ALL"); } : openCreate}><span className="material-symbols-outlined text-[18px]" aria-hidden="true">{wallets.length ? "filter_alt_off" : "add"}</span>{wallets.length ? "Clear filters" : "Add wallet"}</Button>
-              </div>
-            )}
+        {visibleWallets.length ? visibleWallets.map(wallet => {
+          const count = activity.get(wallet.wallet_id)?.transactions.length ?? 0;
+          return (
+            <button key={wallet.wallet_id} type="button" aria-haspopup="dialog"
+              className="flex w-full items-center gap-3 rounded-xl py-3 text-left text-sm hover:bg-on-surface/4 sm:px-2"
+              onClick={() => { setSelectedWalletId(wallet.wallet_id); setExpanded(false); setActionError(""); setDetailsOpen(true); }}>
+              <WalletCardFace name={wallet.name} type={wallet.type} balance={Number(wallet.calculated_balance)} status={wallet.status} formatCurrency={display} />
+              <span className="hidden w-28 text-right text-xs text-on-surface-variant sm:block">{count} {count === 1 ? "transaction" : "transactions"}</span>
+              <ChevronRight size={16} className="shrink-0 text-on-surface-variant" />
+            </button>
+          );
+        }) : (
+          <div className="py-10 text-center">
+            <p className="mb-3 text-sm text-on-surface-variant">{wallets.length ? "No matching accounts" : "Add a wallet to start tracking your balance."}</p>
+            <Button variant="outline" onClick={wallets.length ? () => { setSearch(""); setFilter("ALL"); } : openCreate}>
+              {wallets.length ? "Clear filters" : "Add wallet"}
+            </Button>
           </div>
-        </div>
+        )}
       </section>
-      <Dialog
-        open={detailsOpen && Boolean(selectedWallet)}
-        onOpenChange={(open) => {
-          setDetailsOpen(open);
-          if (!open) setSelectedWalletId(null);
-        }}
-      >
-        <DialogContent
-          className="w-[calc(100%-1.5rem)] max-h-[90dvh] max-w-[720px] gap-0 overflow-y-auto p-0 md:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]"
-          onInteractOutside={(event) => event.preventDefault()}
-        >
-          {selectedWallet ? (
-            <>
-              <DialogHeader className="sr-only">
-                <DialogTitle>{selectedWallet.name} account details</DialogTitle>
-                <DialogDescription>Balance, activity, and wallet controls.</DialogDescription>
-              </DialogHeader>
-              <div className="border-b border-outline-variant/40 bg-surface-container-low p-4 pt-12 md:col-start-1 md:row-start-1 md:border-b-0 md:border-r">
-                <WalletCardFace
-                  name={selectedWallet.name}
-                  type={selectedWallet.type}
-                  walletId={selectedWallet.wallet_id}
-                  balance={Number(selectedWallet.calculated_balance)}
-                  status={selectedWallet.status}
-                  formatCurrency={formatCurrency}
-                  className="min-h-[12.5rem]"
-                />
-              </div>
-              <dl className="grid grid-cols-2 border-b border-outline-variant/40 md:col-start-2 md:row-start-1 md:pt-12">
-                {[["Starting balance", formatCurrency(Number(selectedWallet.initial_balance))], ["Share of funds", totalBalance > 0 ? ((Number(selectedWallet.calculated_balance) / totalBalance) * 100).toFixed(1) + "%" : "0.0%"], ["Money in", formatCurrency(selectedFlow.in)], ["Money out", formatCurrency(selectedFlow.out)]].map(([label, value], index) => (
-                  <div key={label} className={"p-4 " + (index % 2 ? "border-l border-outline-variant/40 " : "") + (index > 1 ? "border-t border-outline-variant/40" : "")}><dt className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/70">{label}</dt><dd className="mt-1 truncate text-sm font-extrabold tabular-nums text-on-surface">{value}</dd></div>
-                ))}
-              </dl>
-              <div className="p-5 md:col-start-1 md:row-start-2 md:border-t md:border-outline-variant/40">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-on-surface-variant/70">Quick actions</p>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => { setDetailsOpen(false); openTransaction(selectedWallet, "Expense"); }} disabled={!isWalletActive(selectedWallet)} className="flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl bg-primary-fixed/50 px-2 text-xs font-bold text-primary hover:bg-primary-fixed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transform-none">
-                    <span className="material-symbols-outlined text-[22px]" aria-hidden="true">add_card</span>Add transaction
-                  </button>
-                  <button type="button" onClick={() => { setDetailsOpen(false); openTransfer(String(selectedWallet.wallet_id)); }} disabled={!isWalletActive(selectedWallet) || activeWallets.length < 2} className="flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-xl bg-surface-container-high px-2 text-xs font-bold text-on-surface hover:bg-surface-container-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transform-none">
-                    <span className="material-symbols-outlined text-[22px]" aria-hidden="true">swap_horiz</span>Transfer
-                  </button>
+      <Dialog open={detailsOpen && !!selectedWallet} onOpenChange={setDetailsOpen}>
+        {selectedWallet && (
+          <DialogContent onInteractOutside={event => event.preventDefault()} showCloseButton={false} className="block max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-[660px] overflow-y-auto border-0 p-0">
+            <div className="relative isolate max-sm:[&>img]:bottom-12 max-sm:[&>img]:w-[52%] bg-linear-to-br from-transparent to-emerald-600/5 p-4 sm:px-7 sm:py-5 sm:[&>img]:w-[60%]">
+              <Landscape />
+              <div className="flex items-center justify-between gap-2">
+                <DialogTitle className="min-w-0 text-base sm:text-lg">
+                  <WalletIdentity name={selectedWallet.name} type={selectedWallet.type} status={selectedWallet.status} />
+                </DialogTitle>
+                <DialogDescription className="sr-only">Wallet balance, actions and recent activity</DialogDescription>
+                <div className="flex items-center">
+                  <WalletOptions
+                    active={isWalletActive(selectedWallet)}
+                    pending={updateWallet.isPending}
+                    onEdit={() => { setDetailsOpen(false); openEdit(selectedWallet); }}
+                    onArchive={() => toggleWalletStatus(selectedWallet)}
+                    onDelete={() => { setDetailsOpen(false); setDeleteError(""); setRemovalOpen(true); }}
+                  />
+                  <DialogClose aria-label="Close" className={iconButton}><X size={19} /></DialogClose>
                 </div>
               </div>
-              <div className="border-t border-outline-variant/40 p-5 md:col-start-2 md:row-start-2 md:border-l">
-                <div className="flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-[0.14em] text-on-surface-variant/70">Recent activity</p><span className="text-xs font-semibold text-on-surface-variant">Latest {selectedTransactions.length}</span></div>
-                {selectedTransactions.length ? (
-                  <ul className="mt-3 space-y-1">
-                    {selectedTransactions.map((transaction) => {
-                      const amount = transactionAmountLabel(transaction, selectedWallet.wallet_id, formatCurrency);
-                      return <li key={transaction.trans_id} className="flex items-center justify-between gap-3 rounded-xl px-2 py-2.5 hover:bg-surface-container-low"><span className="min-w-0"><span className="block truncate text-sm font-bold text-on-surface">{transaction.description || transaction.type}</span><span className="mt-0.5 block text-[11px] text-on-surface-variant/70">{transaction.type}, {formatDate(transaction.dateoftrans)}</span></span><span className={"shrink-0 text-xs font-extrabold tabular-nums " + amount.tone}>{amount.label}</span></li>;
-                    })}
-                  </ul>
-                ) : <p className="mt-4 rounded-xl bg-surface-container-low px-4 py-5 text-center text-xs leading-5 text-on-surface-variant">No activity yet. Add income or an expense to begin.</p>}
+              <div className="my-3">
+                <div className="flex items-center gap-1 text-[13px] text-on-surface-variant">
+                  Available balance
+                  {visibilityButton}
+                </div>
+                <BalanceAmount value={display(Number(selectedWallet.calculated_balance))} />
               </div>
-              <div className="grid grid-cols-3 border-t border-outline-variant/40 md:col-span-2">
-                <button type="button" onClick={() => { setDetailsOpen(false); openEdit(selectedWallet); }} className="min-h-12 text-xs font-bold text-on-surface-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">Edit</button>
-                <button type="button" onClick={() => toggleWalletStatus(selectedWallet)} disabled={updateWallet.isPending} className="min-h-12 border-x border-outline-variant/40 text-xs font-bold text-on-surface-variant hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary disabled:opacity-50">{isWalletActive(selectedWallet) ? "Archive" : "Restore"}</button>
-                <button type="button" onClick={() => { setDetailsOpen(false); setDeleteError(""); setWalletToDelete(selectedWallet); }} className="min-h-12 text-xs font-bold text-rose-600 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rose-500 dark:text-rose-300 dark:hover:bg-rose-950">Delete</button>
+              {isWalletActive(selectedWallet) ? (
+                <div className="flex flex-wrap gap-2">
+                  <button className={primary} onClick={() => { setDetailsOpen(false); openEntry("Expense", String(selectedWallet.wallet_id)); }}><Plus size={16} /> Add transaction</button>
+                  <button className={cn(primary, "bg-slate-100 text-on-surface dark:bg-surface-container-high")} disabled={activeWallets.length < 2} onClick={() => { setDetailsOpen(false); openEntry("Transfer", String(selectedWallet.wallet_id)); }}><ArrowRightLeft size={16} /> Transfer</button>
+                </div>
+              ) : <button className={primary} disabled={updateWallet.isPending} onClick={() => toggleWalletStatus(selectedWallet)}>Restore wallet</button>}
+              {actionError && <p role="alert" className="mt-3 text-sm text-error">{actionError}</p>}
+            </div>
+            <dl className="grid grid-cols-2 gap-3 border-b border-outline-variant/50 p-4 sm:grid-cols-4 sm:px-7 sm:py-5">
+              {[
+                ["Starting balance", display(Number(selectedWallet.initial_balance))],
+                ["Share of funds", hidden ? "•••" : totalBalance > 0 ? ((Number(selectedWallet.calculated_balance) / totalBalance) * 100).toFixed(1) + "%" : "0.0%"],
+                ["Money in", display(selectedActivity?.in ?? 0)],
+                ["Money out", display(selectedActivity?.out ?? 0)],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="flex items-center gap-1 text-xs text-on-surface-variant">
+                    {label === "Money in" && <ArrowDownLeft size={14} className="text-emerald-700 dark:text-emerald-300" />}
+                    {label === "Money out" && <ArrowUpRight size={14} />}{label}
+                  </dt>
+                  <dd className="mt-1 font-semibold tracking-tight [overflow-wrap:anywhere]">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="p-4 sm:px-7 sm:py-5">
+              <div className="mb-1 flex items-center justify-between">
+                <h3 className="text-base font-semibold tracking-tight">{expanded ? "All activity" : "Recent activity"}</h3>
+                {selectedTransactions.length > 3 && (
+                  <button className="min-h-9 text-xs font-semibold text-primary pointer-coarse:min-h-11" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                    {expanded ? "Show less" : "View all"}
+                  </button>
+                )}
               </div>
-            </>
-          ) : null}
-        </DialogContent>
+              {selectedTransactions.length ? (
+                <ul>
+                  {selectedTransactions.slice(0, expanded ? undefined : 3).map(transaction => {
+                    const amount = transactionAmountLabel(transaction, selectedWallet.wallet_id, display);
+                    return (
+                      <li key={transaction.trans_id} className="flex items-center gap-3 py-2 text-sm">
+                        <TransactionIcon category={transaction.category} description={transaction.description} type={transaction.type} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium">{transaction.description || transaction.type}</p>
+                          <p className="mt-0.5 text-xs text-on-surface-variant">{formatDate(transaction.dateoftrans)}</p>
+                        </div>
+                        <span className={cn("max-w-[48%] font-semibold tabular-nums [overflow-wrap:anywhere]", amount.tone)}>{amount.label}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : <p className="py-3 text-sm text-on-surface-variant">No transactions yet.</p>}
+            </div>
+          </DialogContent>
+        )}
       </Dialog>
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent
-          className="max-w-[560px] overflow-hidden p-0"
+          className="max-h-[92dvh] max-w-[480px] overflow-y-auto p-0"
           onInteractOutside={(event) => event.preventDefault()}
         >
           <form onSubmit={saveWallet} noValidate>
@@ -549,37 +459,17 @@ const Wallets = () => {
               <DialogTitle className="text-xl font-extrabold text-on-surface">{editingWallet ? "Edit wallet" : "Add wallet"}</DialogTitle>
               <DialogDescription className="text-on-surface-variant">{editingWallet ? "Update this account's name, type, or starting balance." : "Create an account to track its balance and activity."}</DialogDescription>
             </DialogHeader>
-            <div className="max-h-[70vh] space-y-5 overflow-y-auto px-6 py-6">
+            <div className="space-y-3 px-5 py-4">
               {formError ? <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200">{formError}</div> : null}
               <WalletCardFace
                 name={form.name || "Your wallet"}
                 type={form.type}
-                walletId={editingWallet?.wallet_id ?? 1}
                 balance={Number(form.initial_balance || 0)}
                 status={editingWallet?.status ?? "ACTIVE"}
                 formatCurrency={formatCurrency}
                 preview
-                className="mx-auto max-w-[24rem]"
+                className="rounded-xl bg-on-surface/4 p-3 text-sm"
               />
-              <div className="space-y-2">
-                <Label htmlFor="wallet-provider">Account template</Label>
-                <StyledSelect
-                  id="wallet-provider"
-                  value={form.provider}
-                  searchable
-                  searchPlaceholder="Search account templates..."
-                  onChange={(value) => {
-                    const preset = getWalletProviderPreset(value);
-                    setForm((current) => ({
-                      ...current,
-                      provider: value,
-                      ...(preset ? { type: preset.type } : {}),
-                    }));
-                  }}
-                  options={WALLET_PROVIDER_OPTIONS}
-                />
-                <p className="text-xs leading-5 text-on-surface-variant">Choose an original Centra template, then enter your own private wallet name below.</p>
-              </div>
               <div className="space-y-2">
                 <Label htmlFor="wallet-name">Wallet name</Label>
                 <Input
@@ -601,7 +491,7 @@ const Wallets = () => {
                   aria-invalid={Boolean(fieldErrors.name)}
                   aria-describedby={fieldErrors.name ? "wallet-name-error" : undefined}
                   className={cn(
-                    "h-11",
+                    "h-11 md:pointer-fine:h-9",
                     fieldErrors.name && "border-red-500 focus-visible:border-red-500 focus-visible:ring-red-200",
                   )}
                 />
@@ -613,7 +503,9 @@ const Wallets = () => {
                   id="wallet-type"
                   value={form.type}
                   onChange={(value) => setForm({ ...form, type: value })}
-                  options={WALLET_TYPES.map((type) => ({ value: type, label: type }))}
+                  searchable
+                  searchPlaceholder="Search account types..."
+                  options={WALLET_TYPES}
                 />
               </div>
               <div className="space-y-2">
@@ -641,7 +533,7 @@ const Wallets = () => {
                     aria-invalid={Boolean(fieldErrors.initialBalance)}
                     aria-describedby={fieldErrors.initialBalance ? "wallet-balance-error" : "wallet-balance-help"}
                     className={cn(
-                      showCurrencySymbol ? "h-11 pl-8" : "h-11",
+                      showCurrencySymbol ? "h-11 pl-8 md:pointer-fine:h-9" : "h-11 md:pointer-fine:h-9",
                       fieldErrors.initialBalance && "border-red-500 focus-visible:border-red-500 focus-visible:ring-red-200",
                     )}
                   />
@@ -661,26 +553,28 @@ const Wallets = () => {
           </form>
         </DialogContent>
       </Dialog>
-      <Dialog open={Boolean(walletToDelete)} onOpenChange={(open) => { if (!open) setWalletToDelete(null); }}>
-        <DialogContent className="max-w-[440px]">
-          <DialogHeader className="text-left">
-            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-300">
-              <span className="material-symbols-outlined" aria-hidden="true">delete</span>
-            </div>
-            <DialogTitle className="text-xl font-extrabold text-on-surface">Delete wallet?</DialogTitle>
-            <DialogDescription className="leading-6 text-on-surface-variant">
-              {walletToDelete ? walletToDelete.name + " will be permanently removed. Existing transactions are kept in your activity history." : ""}
-            </DialogDescription>
-          </DialogHeader>
-          {deleteError ? <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200">{deleteError}</div> : null}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setWalletToDelete(null)}>Cancel</Button>
-            <Button type="button" variant="destructive" onClick={confirmDelete} disabled={deleteWallet.isPending}>
-              {deleteWallet.isPending ? "Deleting..." : "Delete wallet"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {walletToDelete && (
+        <RemovalDialog
+          open
+          title={linked ? "This wallet has activity" : "Delete wallet?"}
+          description={linked
+            ? isWalletActive(walletToDelete)
+              ? "Wallets with linked transactions can’t be deleted. Archive this wallet to hide it from active balances and keep its history."
+              : "This archived wallet still has linked transactions. Remove those links before deleting the wallet."
+            : "This permanently removes the wallet and its starting balance from Centra. You can’t undo this."}
+          action={linked ? (isWalletActive(walletToDelete) ? "Archive wallet" : undefined) : "Delete wallet"}
+          pending={deleteWallet.isPending || updateWallet.isPending}
+          destructive={!linked}
+          error={deleteError}
+          onCancel={() => { setRemovalOpen(false); setDetailsOpen(true); }}
+          onConfirm={confirmDelete}
+        >
+          <div className="border-y border-outline-variant/60 py-3 text-sm">
+            <WalletCardFace name={walletToDelete.name} type={walletToDelete.type} status={walletToDelete.status}
+              balance={Number(walletToDelete.calculated_balance)} formatCurrency={display} />
+          </div>
+        </RemovalDialog>
+      )}
     </div>
   );
 };
