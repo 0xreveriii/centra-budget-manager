@@ -27,12 +27,6 @@ interface BalanceRow {
   current_balance: string | number;
 }
 
-interface TransactionWalletRow {
-  wallet_id: number;
-  name: string;
-  status: string | null;
-}
-
 const sql = neon(process.env.DATABASE_URL!);
 const SCHEMA_CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -156,6 +150,38 @@ async function ensureTransactionsSchema(): Promise<void> {
   await tryExec(sql`CREATE INDEX IF NOT EXISTS idx_transactions_wallet_id ON transactions(wallet_id)`);
   await tryExec(sql`CREATE INDEX IF NOT EXISTS idx_transactions_transfer_from_wallet_id ON transactions(transfer_from_wallet_id)`);
   await tryExec(sql`CREATE INDEX IF NOT EXISTS idx_transactions_transfer_to_wallet_id ON transactions(transfer_to_wallet_id)`);
+}
+
+async function requireActiveWallet(
+  accountId: number,
+  walletId: number | null,
+  name: string | null,
+  res: VercelResponse,
+): Promise<WalletRow | null> {
+  const rows = walletId != null
+    ? await sql`
+      SELECT wallet_id, name, status
+      FROM wallets
+      WHERE account_id = ${accountId} AND wallet_id = ${walletId}
+      LIMIT 1
+    ` as WalletRow[]
+    : await sql`
+      SELECT wallet_id, name, status
+      FROM wallets
+      WHERE account_id = ${accountId} AND LOWER(name) = LOWER(${name})
+      LIMIT 1
+    ` as WalletRow[];
+
+  const wallet = rows[0];
+  if (!wallet) {
+    res.status(404).json({ error: 'Wallet not found' });
+    return null;
+  }
+  if (String(wallet.status || '').toUpperCase() !== 'ACTIVE') {
+    res.status(400).json({ error: `Wallet "${wallet.name}" is archived` });
+    return null;
+  }
+  return wallet;
 }
 
 function normalizeType(value: unknown): string {
@@ -328,37 +354,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       const description = String(postBody.description ?? postBody.title ?? '').trim();
       const type = normalizeType(postBody.type);
-      let walletType = String(postBody.wallet_type ?? postBody.wallet ?? '').trim();
-      let walletId = postBody.wallet_id ?? null;
       const category = String(postBody.category ?? '').trim() || null;
       const amountNum = postBody.amount;
 
-      const walletRows = walletId != null
-        ? await sql`
-          SELECT wallet_id, name, status
-          FROM wallets
-          WHERE account_id = ${account.acc_id}
-            AND wallet_id = ${walletId}
-          LIMIT 1
-        ` as TransactionWalletRow[]
-        : await sql`
-          SELECT wallet_id, name, status
-          FROM wallets
-          WHERE account_id = ${account.acc_id}
-            AND LOWER(name) = LOWER(${walletType})
-          LIMIT 1
-        ` as TransactionWalletRow[];
-
-      const wallet = walletRows[0];
-      if (!wallet) {
-        return res.status(404).json({ error: 'Wallet not found' });
-      }
-      if (String(wallet.status || '').toUpperCase() !== 'ACTIVE') {
-        return res.status(400).json({ error: `Wallet "${wallet.name}" is archived` });
-      }
-
-      walletId = wallet.wallet_id;
-      walletType = wallet.name;
+      const wallet = await requireActiveWallet(
+        account.acc_id, postBody.wallet_id ?? null, postBody.wallet_type ?? postBody.wallet ?? null, res,
+      );
+      if (!wallet) return;
 
       const now = postBody.occurred_at ? new Date(postBody.occurred_at) : new Date();
       if (now.getTime() > Date.now() + 60000) {
@@ -367,7 +369,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       const inserted = await sql`
         INSERT INTO transactions (description, type, wallet_type, wallet_id, category, transfer_from_wallet_id, transfer_to_wallet_id, amount, account_id, dateoftrans)
-        VALUES (${description}, ${type}, ${walletType}, ${walletId}, ${category}, NULL, NULL, ${amountNum}, ${account.acc_id}, ${now})
+        VALUES (${description}, ${type}, ${wallet.name}, ${wallet.wallet_id}, ${category}, NULL, NULL, ${amountNum}, ${account.acc_id}, ${now})
         RETURNING trans_id, description, type, wallet_type, wallet_id, category, transfer_from_wallet_id, transfer_to_wallet_id, amount, account_id, dateoftrans
       `;
       return res.status(201).json(inserted[0]);
@@ -389,29 +391,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       let patchWallet = requestedWalletName;
       let patchWalletId = requestedWalletId;
       if (requestedWalletId != null || requestedWalletName != null) {
-        const walletRows = requestedWalletId != null
-          ? await sql`
-            SELECT wallet_id, name, status
-            FROM wallets
-            WHERE account_id = ${account.acc_id}
-              AND wallet_id = ${requestedWalletId}
-            LIMIT 1
-          ` as TransactionWalletRow[]
-          : await sql`
-            SELECT wallet_id, name, status
-            FROM wallets
-            WHERE account_id = ${account.acc_id}
-              AND LOWER(name) = LOWER(${requestedWalletName})
-            LIMIT 1
-          ` as TransactionWalletRow[];
-
-        const wallet = walletRows[0];
-        if (!wallet) {
-          return res.status(404).json({ error: 'Wallet not found' });
-        }
-        if (String(wallet.status || '').toUpperCase() !== 'ACTIVE') {
-          return res.status(400).json({ error: `Wallet "${wallet.name}" is archived` });
-        }
+        const wallet = await requireActiveWallet(account.acc_id, requestedWalletId, requestedWalletName, res);
+        if (!wallet) return;
         patchWalletId = wallet.wallet_id;
         patchWallet = wallet.name;
       }
