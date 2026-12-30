@@ -51,25 +51,14 @@ async function ensureWalletsSchema(): Promise<void> {
   }
 }
 
-async function ensureTransactionTransferColumns(): Promise<void> {
-  const reg = await sql`SELECT to_regclass('public.transactions') AS reg` as RegClassRow[];
-  const exists = Boolean(reg?.[0]?.reg);
-  if (!exists) return;
-
-  await sql`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS transfer_from_wallet_id INTEGER REFERENCES wallets(wallet_id)`;
-  await sql`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS transfer_to_wallet_id INTEGER REFERENCES wallets(wallet_id)`;
-  await sql`CREATE INDEX IF NOT EXISTS idx_transactions_transfer_from_wallet_id ON transactions(transfer_from_wallet_id)`;
-  await sql`CREATE INDEX IF NOT EXISTS idx_transactions_transfer_to_wallet_id ON transactions(transfer_to_wallet_id)`;
-}
-
-async function ensureWalletSchemasCached(): Promise<void> {
+export async function ensureWalletSchemasCached(): Promise<void> {
   const now = Date.now();
   if (now - walletsSchemaValidatedAt < SCHEMA_CACHE_TTL_MS) return;
 
   if (!walletsSchemaValidationPromise) {
     walletsSchemaValidationPromise = (async () => {
       await ensureWalletsSchema();
-      await ensureTransactionTransferColumns();
+      await ensureTransactionsSchemaCached();
       walletsSchemaValidatedAt = Date.now();
     })();
   }
@@ -90,7 +79,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (req.method === 'GET') {
       const includeTransactions = req.query?.include === 'transactions';
-      if (includeTransactions) await ensureTransactionsSchemaCached();
       const balanceQuery = sql`
         SELECT
           w.wallet_id,
