@@ -2,7 +2,7 @@ import { TransactionIcon } from "@/components/TransactionIcon";
 import { PlanSummary } from "@/components/PlanSummary";
 import { isWalletActive, walletHasTransaction } from "@/lib/wallet-activity";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight, RefreshCw, WalletCards, ArrowDownLeft, ArrowUpRight, PiggyBank } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, CloudOff, PiggyBank, RefreshCw, Wallet as WalletIcon, WalletCards } from "lucide-react";
 import { DATE_RANGE_OPTIONS, getDateRangeBounds, type DateRangeOption } from "@/lib/dashboard-period";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/AuthContext";
@@ -308,7 +308,7 @@ const Dashboard = () => {
     return (
       <section className="mx-auto mt-20 max-w-[576px] rounded-2xl border border-rose-200 bg-surface-container-lowest p-8 text-center shadow-sm">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-700">
-          <span className="material-symbols-outlined">cloud_off</span>
+          <CloudOff aria-hidden size={20} />
         </div>
         <h1 className="mt-5 text-xl font-bold text-on-surface">
           Dashboard data is unavailable
@@ -336,9 +336,7 @@ const Dashboard = () => {
               className="h-11 md:pointer-fine:h-9 rounded-xl bg-surface-container-low pl-9 pr-2 text-sm font-semibold text-on-surface shadow-none hover:bg-surface-container-lowest"
               aria-label="Date range"
             />
-            <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-on-surface-variant">
-              calendar_month
-            </span>
+            <CalendarDays aria-hidden size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
           </div>
 
           <div className="relative min-w-0">
@@ -349,9 +347,7 @@ const Dashboard = () => {
               className="h-11 md:pointer-fine:h-9 rounded-xl bg-surface-container-low pl-9 pr-2 text-sm font-semibold text-on-surface shadow-none hover:bg-surface-container-lowest"
               aria-label="Wallet filter"
             />
-            <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[14px] text-on-surface-variant">
-              account_balance_wallet
-            </span>
+            <WalletIcon aria-hidden size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
           </div>
         </div>
       </section>

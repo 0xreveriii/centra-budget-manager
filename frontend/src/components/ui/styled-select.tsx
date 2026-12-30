@@ -1,3 +1,4 @@
+import { Check, ChevronDown, Search } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
@@ -168,9 +169,7 @@ export function StyledSelect({
         <span className={cn("min-w-0 flex-1 truncate", !selectedOption && "text-on-surface-variant/70")}>
           {selectedOption?.label ?? placeholder}
         </span>
-        <span className={cn("material-symbols-outlined shrink-0 text-[18px] text-on-surface-variant transition-transform", open && "rotate-180 text-primary")} aria-hidden="true">
-          expand_more
-        </span>
+        <ChevronDown size={18} className={cn("shrink-0 text-on-surface-variant transition-transform", open && "rotate-180 text-primary")} aria-hidden />
       </button>
 
       {open && typeof document !== "undefined"
@@ -192,7 +191,7 @@ export function StyledSelect({
               {searchable ? (
                 <div className="sticky top-0 z-10 bg-surface-container-lowest p-1 pb-2">
                   <div className="relative">
-                    <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant/70" aria-hidden="true">search</span>
+                    <Search aria-hidden size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant/70" />
                     <input
                       ref={searchInputRef}
                       type="search"
@@ -243,7 +242,7 @@ export function StyledSelect({
                   )}
                 >
                   <span className="min-w-0 flex-1 break-words leading-5">{option.label}</span>
-                  {option.value === value ? <span className="material-symbols-outlined text-[18px]" aria-hidden="true">check</span> : null}
+                  {option.value === value ? <Check aria-hidden size={18} /> : null}
                 </button>
               ))}
               {!filteredOptions.length ? (
