@@ -1,3 +1,4 @@
+import { ChevronDown, Search, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { TransactionIcon } from "@/components/TransactionIcon";
 import { TransactionCalendar } from "@/components/TransactionCalendar";
@@ -11,17 +12,9 @@ import {
 } from "@/hooks/use-budget-data";
 import { useUiStore } from "@/stores/ui-store";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
-import { Button } from "@/components/ui/button";
+import { RemovalDialog } from "@/components/RemovalDialog";
 import { StyledSelect } from "@/components/ui/styled-select";
 import { PageSkeleton } from "@/components/PageSkeleton";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString("en-US", {
@@ -102,14 +95,8 @@ const Transactions = () => {
     page * ITEMS_PER_PAGE,
   );
 
-  async function handleDelete() {
-    if (!deleteId) return;
-    try {
-      await deleteTx.mutateAsync(deleteId);
-      setDeleteId(null);
-    } catch (err) {
-      console.error("Delete failed:", err);
-    }
+  function handleDelete() {
+    if (deleteId != null) deleteTx.mutate(deleteId, { onSuccess: () => setDeleteId(null) });
   }
 
   if (transactionsLoading || walletsLoading) {
@@ -139,9 +126,7 @@ const Transactions = () => {
       {/* FILTERS */}
       <section className="grid grid-cols-2 items-center gap-2 lg:grid-cols-[minmax(0,1fr)_170px_170px]">
         <div className="relative col-span-2 min-w-0 lg:col-span-1">
-          <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[16px] text-on-surface-variant/70">
-            search
-          </span>
+          <Search aria-hidden size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant/70" />
           <input
             className="h-11 md:pointer-fine:h-9 w-full rounded-xl border border-outline-variant bg-surface-container-low px-4 py-2 pl-10 text-sm font-semibold text-on-surface shadow-none transition-colors placeholder:text-on-surface-variant/70 hover:bg-surface-container-lowest focus:border-primary focus:ring-2 focus:ring-primary/20"
             placeholder="Search transactions..."
@@ -188,7 +173,7 @@ const Transactions = () => {
                   <span className={`max-w-[42%] text-right font-semibold tabular-nums [overflow-wrap:anywhere] ${tx.type === "Income" ? "text-emerald-700 dark:text-emerald-300" : "text-on-surface"}`}>
                     {tx.type === "Income" ? "+" : tx.type === "Expense" ? "−" : "↔ "}{formatCurrency(Number(tx.amount))}
                   </span>
-                  <span aria-hidden="true" className="material-symbols-outlined shrink-0 text-[16px] text-on-surface-variant group-open:rotate-180">expand_more</span>
+                  <ChevronDown aria-hidden size={16} className="shrink-0 text-on-surface-variant group-open:rotate-180" />
                 </summary>
                 <div className="flex items-center justify-between gap-2 bg-on-surface/3 px-3 py-1 text-xs text-on-surface-variant">
                   <span className="[overflow-wrap:anywhere]">{tx.type} · {tx.wallet_type} · {formatTime(tx.dateoftrans)}</span>
@@ -295,9 +280,7 @@ const Transactions = () => {
                           onClick={() => setDeleteId(tx.trans_id)}
                           className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error/30 cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-[20px]">
-                            delete
-                          </span>
+                          <Trash2 aria-hidden size={20} />
                         </button>
                         )}
                       </td>
@@ -358,39 +341,16 @@ const Transactions = () => {
         )}
       </section>
 
-      <Dialog
+      <RemovalDialog
         open={deleteId !== null}
-        onOpenChange={(open) => !open && setDeleteId(null)}
-      >
-        <DialogContent className="max-w-[384px] text-center" showCloseButton={false}>
-          <div className="w-16 h-16 rounded-full bg-error-container/20 flex items-center justify-center mx-auto mb-4">
-            <span className="material-symbols-outlined text-error text-[32px]">
-              delete
-            </span>
-          </div>
-          <DialogHeader className="text-center sm:text-center">
-            <DialogTitle>Delete Transaction?</DialogTitle>
-            <DialogDescription>This action cannot be undone.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="sm:justify-center gap-3">
-            <Button
-              variant="outline"
-              className="flex-1 rounded-xl"
-              onClick={() => setDeleteId(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              className="flex-1 rounded-xl"
-              onClick={handleDelete}
-              disabled={deleteTx.isPending}
-            >
-              {deleteTx.isPending ? "Deleting..." : "Delete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title="Delete transaction?"
+        description="The wallet balance will update immediately. This can’t be undone."
+        error={deleteTx.error?.message ?? ""}
+        pending={deleteTx.isPending}
+        action="Delete transaction"
+        onCancel={() => { deleteTx.reset(); setDeleteId(null); }}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 };
