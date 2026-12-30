@@ -6,6 +6,12 @@ import react from '@vitejs/plugin-react'
 const englishData = () => readFileSync(path.resolve(__dirname, 'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'))
 export default defineConfig({
   envDir: '..',
+  build: {
+    rollupOptions: {
+      // Keep the auth SDK cacheable across changes to application routes.
+      output: { manualChunks: { 'neon-auth': ['@neondatabase/auth'] } },
+    },
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
