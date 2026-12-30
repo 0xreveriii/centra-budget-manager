@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import { requireAccount } from './auth-helper.js';
+import { requireAccountProfile } from './auth-helper.js';
 import { chatMessageSchema } from './schemas.js';
 import { parseBody } from './validate.js';
 import { consumeRateLimit, envPositiveInteger, setRateLimitHeaders } from './rate-limit.js';
@@ -34,10 +34,6 @@ interface GoalContextRow {
   deadline: string | null;
   category: string | null;
   priority: number | null;
-}
-
-interface AccountNameRow {
-  username: string;
 }
 
 interface ColumnRow {
@@ -113,40 +109,30 @@ function getChartType(message: string): 'income' | 'expense' | null {
 
 function wantsRecentTransactions(message: string): boolean {
   const normalized = normalizePrompt(message);
-  return normalized.includes('recent transaction') || normalized.includes('recent transactions') || normalized.includes('latest transaction') || normalized.includes('latest transactions');
+  return normalized.includes('recent transaction') || normalized.includes('latest transaction');
 }
 
 function wantsWalletSummary(message: string): boolean {
   const normalized = normalizePrompt(message);
-  return normalized.includes('wallet') || normalized.includes('balance') || normalized.includes('balances') || normalized.includes('net worth');
+  return normalized.includes('wallet') || normalized.includes('balance') || normalized.includes('net worth');
 }
 
 function wantsGoalsSummary(message: string): boolean {
-  const normalized = normalizePrompt(message);
-  return normalized.includes('goal') || normalized.includes('goals') || normalized.includes('savings goal') || normalized.includes('savings goals');
+  return normalizePrompt(message).includes('goal');
 }
 
 function wantsGoalAdvice(message: string): boolean {
   const normalized = normalizePrompt(message);
   const hasGoalContext =
     normalized.includes('goal') ||
-    normalized.includes('goals') ||
-    normalized.includes('savings goal') ||
-    normalized.includes('savings goals') ||
     normalized.includes('that') ||
     normalized.includes('this') ||
-    normalized.includes('it') ||
-    normalized.includes('for that') ||
-    normalized.includes('for this') ||
-    normalized.includes('for it');
+    normalized.includes('it');
   const hasAdviceIntent =
     normalized.includes('how can i save') ||
     normalized.includes('how do i save') ||
     normalized.includes('how to save') ||
     normalized.includes('save up') ||
-    normalized.includes('save for that') ||
-    normalized.includes('save for it') ||
-    normalized.includes('save for this') ||
     normalized.includes('save for') ||
     normalized.includes('save more') ||
     normalized.includes('set aside') ||
@@ -336,8 +322,6 @@ function pickRelevantGoal(message: string, goals: GoalContextRow[]): GoalContext
     for (const token of messageTokens) {
       if (title.includes(token) || token.includes(title)) {
         score += 2;
-      } else if (title.split(/\s+/).includes(token)) {
-        score += 1;
       }
     }
 
@@ -357,10 +341,6 @@ function buildGoalAdviceResponse(
   goals: GoalContextRow[],
   summary: ReturnType<typeof summarizeTransactions>
 ): string {
-  if (goals.length === 0) {
-    return 'I could not find any savings goals for this account.';
-  }
-
   const goal = pickRelevantGoal(message, goals);
   if (!goal) {
     return 'I could not find any savings goals for this account.';
@@ -539,26 +519,11 @@ async function storeChatMessage(accId: number, role: 'user' | 'assistant', conte
   `;
 }
 
-async function getAccountUsername(accId: number): Promise<string> {
-  try {
-    const rows = await sql`
-      SELECT username
-      FROM accounts
-      WHERE acc_id = ${accId}
-      LIMIT 1
-    ` as AccountNameRow[];
-    return rows[0]?.username?.trim() || 'there';
-  } catch {
-    return 'there';
-  }
-}
-
 function summarizeTransactions(transactions: TransactionContextRow[]): {
   income: number;
   expense: number;
   net: number;
   topExpenses: Array<{ label: string; amount: number }>;
-  recent: Array<{ label: string; amount: number; type: string; wallet: string; date: string }>;
 } {
   let income = 0;
   let expense = 0;
@@ -582,20 +547,11 @@ function summarizeTransactions(transactions: TransactionContextRow[]): {
     .sort((a, b) => b.amount - a.amount)
     .slice(0, 3);
 
-  const recent = transactions.slice(0, 5).map((transaction) => ({
-    label: String(transaction.description || 'Other').trim() || 'Other',
-    amount: toNumber(transaction.amount),
-    type: String(transaction.type || ''),
-    wallet: String(transaction.wallet_type || 'Unknown'),
-    date: String(transaction.dateoftrans || ''),
-  }));
-
   return {
     income,
     expense,
     net: income - expense,
     topExpenses,
-    recent,
   };
 }
 
@@ -639,21 +595,13 @@ function buildRecentSummary(transactions: TransactionContextRow[]): string {
   return [`Recent transactions:`, ...lines].join('\n');
 }
 
-function buildLocalFinanceResponse(
+function buildAccountResponse(
   message: string,
-  username: string,
+  summary: ReturnType<typeof summarizeTransactions>,
   transactions: TransactionContextRow[],
   wallets: WalletContextRow[],
   goals: GoalContextRow[]
-): string {
-  const financePrompt = isFinancePrompt(message);
-  if (!financePrompt) {
-    return getRefusalMessage(username);
-  }
-
-  const chartType = getChartType(message);
-  const summary = summarizeTransactions(transactions);
-
+): string | null {
   if (wantsGoalAdvice(message)) {
     return buildGoalAdviceResponse(message, goals, summary);
   }
@@ -670,25 +618,19 @@ function buildLocalFinanceResponse(
     return buildRecentSummary(transactions);
   }
 
-  if (chartType === 'income') {
-    return [
-      `**Here is a quick income summary based on your recent transactions.**`,
-      `- **Total income:** ${formatPhp(summary.income)}`,
-      `- **Total expenses:** ${formatPhp(summary.expense)}`,
-      `- **Net cash flow:** ${formatPhp(summary.net)}`,
-      summary.topExpenses.length > 0 ? `- **Largest expense items:** ${summary.topExpenses.map((item) => `${item.label} (${formatPhp(item.amount)})`).join(', ')}` : '- No expense categories were found in the recent data.',
-      '[CHART:INCOME]',
-    ].join('\n');
-  }
+  return null;
+}
 
-  if (chartType === 'expense') {
+function buildLocalFallback(message: string, summary: ReturnType<typeof summarizeTransactions>): string {
+  const chartType = getChartType(message);
+  if (chartType) {
     return [
-      `**Here is a quick expense summary based on your recent transactions.**`,
+      `**Here is a quick ${chartType} summary based on your recent transactions.**`,
       `- **Total income:** ${formatPhp(summary.income)}`,
       `- **Total expenses:** ${formatPhp(summary.expense)}`,
       `- **Net cash flow:** ${formatPhp(summary.net)}`,
       summary.topExpenses.length > 0 ? `- **Largest expense items:** ${summary.topExpenses.map((item) => `${item.label} (${formatPhp(item.amount)})`).join(', ')}` : '- No expense categories were found in the recent data.',
-      '[CHART:EXPENSE]',
+      `[CHART:${chartType.toUpperCase()}]`,
     ].join('\n');
   }
 
@@ -702,7 +644,8 @@ function buildLocalFinanceResponse(
   ].join('\n');
 }
 
-async function streamFinalResponse(res: VercelResponse, content: string): Promise<void> {
+async function sendLocalResponse(res: VercelResponse, accId: number, content: string): Promise<void> {
+  await storeChatMessage(accId, 'assistant', content);
   writeSseHeaders(res);
   writeSseMessage(res, content);
 }
@@ -788,7 +731,7 @@ async function attemptProviderResponse(
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const { method } = req;
 
-  const account = await requireAccount(req, res);
+  const account = await requireAccountProfile(req, res);
   if (!account) return;
   const accId = account.acc_id;
 
@@ -843,6 +786,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const { message } = payload;
     await storeChatMessage(accId, 'user', message);
+
+    const username = account.username || 'there';
+    if (isPleasantryOrIdentity(message)) {
+      await sendLocalResponse(res, accId, getIdentityResponse(username));
+      return;
+    }
+    if (!isFinancePrompt(message)) {
+      await sendLocalResponse(res, accId, getRefusalMessage(username));
+      return;
+    }
 
     let transactions: TransactionContextRow[] = [];
     try {
@@ -909,43 +862,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       console.error('Chat API: error fetching goals:', error instanceof Error ? error.message : String(error));
     }
 
-    const username = await getAccountUsername(accId);
-    const isPleasantry = isPleasantryOrIdentity(message);
-    const refusalRequested = !isFinancePrompt(message) && !isPleasantry;
-    const refusalResponse = getRefusalMessage(username);
-    const identityResponse = getIdentityResponse(username);
-    const localFallback = isPleasantry
-      ? identityResponse
-      : refusalRequested
-      ? refusalResponse
-      : buildLocalFinanceResponse(message, username, transactions, wallets, goals);
-
-    if (isPleasantry) {
-      await storeChatMessage(accId, 'assistant', identityResponse);
-      await streamFinalResponse(res, identityResponse);
+    const summary = summarizeTransactions(transactions);
+    const accountResponse = buildAccountResponse(message, summary, transactions, wallets, goals);
+    // Planner requests prefer the provider, with the same account summary as an offline fallback.
+    const directResponse = payload.planner ? null : buildScopedFinanceResponse(message, transactions) || accountResponse;
+    if (directResponse) {
+      await sendLocalResponse(res, accId, directResponse);
       return;
     }
 
-    if (refusalRequested) {
-      await storeChatMessage(accId, 'assistant', refusalResponse);
-      await streamFinalResponse(res, refusalResponse);
-      return;
-    }
-
-    const scopedResponse = buildScopedFinanceResponse(message, transactions);
-    const deterministicResponse = payload.planner ? null : scopedResponse
-      || (wantsGoalAdvice(message) ? buildGoalAdviceResponse(message, goals, summarizeTransactions(transactions)) : null)
-      || (wantsGoalsSummary(message) ? buildGoalsSummary(goals) : null)
-      || (wantsWalletSummary(message) ? buildWalletSummary(wallets) + '\n\nRecent cash flow: ' + formatPhp(summarizeTransactions(transactions).income) + ' income, ' + formatPhp(summarizeTransactions(transactions).expense) + ' expenses, net ' + formatPhp(summarizeTransactions(transactions).net) + '.' : null)
-
-      || (wantsRecentTransactions(message) ? buildRecentSummary(transactions) : null);
-
-    if (deterministicResponse) {
-      await storeChatMessage(accId, 'assistant', deterministicResponse);
-      await streamFinalResponse(res, deterministicResponse);
-      return;
-    }
-
+    const localFallback = accountResponse ?? buildLocalFallback(message, summary);
     const apiKey = process.env.DEEPSEEK_API_KEY?.replace(/^"|"$/g, '') || null;
     if (apiKey) {
       const providerQuota = await consumeRateLimit({
@@ -957,8 +883,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       if (!providerQuota.allowed) {
         res.setHeader('X-Kwarta-AI-Mode', 'local-quota');
-        await storeChatMessage(accId, 'assistant', localFallback);
-        await streamFinalResponse(res, localFallback);
+        await sendLocalResponse(res, accId, localFallback);
         return;
       }
 
@@ -1027,8 +952,7 @@ QUERY TYPE ROUTING - follow these rules strictly:
       }
     }
 
-    await storeChatMessage(accId, 'assistant', localFallback);
-    await streamFinalResponse(res, localFallback);
+    await sendLocalResponse(res, accId, localFallback);
   } catch (error: unknown) {
     console.error('Chat error:', error);
     if (!res.headersSent) {
