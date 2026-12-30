@@ -2,9 +2,20 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { QueryClient, QueryObserver, onlineManager } from "@tanstack/react-query";
 import { budgetQueryKeys, refreshBudget, subscribeToBudgetSync, publishBudgetSync } from "../src/lib/budget-sync.ts";
-import { selectTransactions, walletHasTransaction } from "../src/lib/wallet-activity.ts";
+import { groupWalletActivity, selectTransactions, walletHasTransaction } from "../src/lib/wallet-activity.ts";
 
 const queryKey = [...budgetQueryKeys.snapshot, 1];
+
+test("wallet activity preserves order and counts each side of a transfer once", () => {
+  const deposit = { type: "Income", wallet_id: 4, amount: "100.00" };
+  const payment = { type: "Expense", wallet_id: 7, amount: "8.50" };
+  const transfer = { type: "Transfer", wallet_id: 4, transfer_from_wallet_id: 4, transfer_to_wallet_id: 7, amount: "30.25" };
+  const history = groupWalletActivity([payment, transfer, deposit, { wallet_id: null, type: "Expense", amount: "15" }]);
+  assert.equal(history.size, 2);
+  assert.deepEqual(history.get(4), { transactions: [transfer, deposit], in: 100, out: 30.25 });
+  assert.deepEqual(history.get(7), { transactions: [payment, transfer], in: 30.25, out: 8.5 });
+});
+
 const snapshot = { wallets: [{ calculated_balance: "24.00" }], transactions: [{ trans_id: 2 }] };
 
 test("a save supersedes an older first load and updates both observers together", async () => {
