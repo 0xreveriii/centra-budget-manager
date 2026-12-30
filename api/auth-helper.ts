@@ -91,18 +91,14 @@ async function verifyNeonToken(token: string): Promise<NeonJwtPayload | null> {
 }
 
 async function pickUniqueUsername(baseUsername: string): Promise<string> {
-  const sanitized = baseUsername.trim().replace(/\s+/g, '_').slice(0, 50) || 'user';
-  let candidate = sanitized;
+  const base = baseUsername.trim().replace(/\s+/g, '_') || 'user';
+  const candidate = (suffix: string) => base.slice(0, 50 - suffix.length) + suffix;
+  const names = Array.from({ length: 20 }, (_, i) => candidate(i ? "_" + i : ""));
 
-  for (let i = 0; i < 20; i++) {
-    const existing = await sql`
-      SELECT acc_id FROM accounts WHERE username = ${candidate} LIMIT 1
-    `;
-    if (existing.length === 0) return candidate;
-    candidate = `${sanitized}_${i + 1}`.slice(0, 50);
-  }
-
-  return `${sanitized}_${Date.now()}`.slice(0, 50);
+  // One lookup even for common names. Leave room for the suffix on long names.
+  const rows = await sql`SELECT username FROM accounts WHERE username = ANY(${names}::text[])`;
+  const taken = new Set(rows.map(row => row.username));
+  return names.find(name => !taken.has(name)) ?? candidate("_" + Date.now());
 }
 
 async function resolveNeonAuthIdentity(payload: NeonJwtPayload): Promise<{ neonAuthId: string; email: string; name?: string } | null> {
