@@ -40,7 +40,7 @@ export function TransactionCalendar({ transactions, selected, onSelect }: {
   const nav = "grid size-9 place-items-center rounded-full transition-colors hover:bg-primary/10 pointer-coarse:size-11";
   return (
     <section aria-label="Transaction calendar" className="overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest text-on-surface">
-      <header className="flex flex-wrap items-center justify-between gap-x-2 bg-linear-to-r from-emerald-500/10 to-teal-400/5 px-2 py-2 sm:px-4">
+      <header className="flex flex-wrap items-center justify-between gap-x-2 bg-linear-to-r from-emerald-500/15 via-teal-400/8 to-sky-400/10 px-2 py-2 sm:px-4">
         <div className="flex items-center">
           <button type="button" className={nav} aria-label="Previous month" onClick={() => onSelect(shiftMonth(month, -1))}><ChevronLeft size={17} /></button>
           <h3 aria-live="polite" className="min-w-28 text-center text-[13px] font-bold sm:min-w-36 sm:text-base">
@@ -64,7 +64,7 @@ export function TransactionCalendar({ transactions, selected, onSelect }: {
           const net = day ? day.income - day.expense : 0;
           const tint = active ? "border-primary bg-primary/10" : day
             ? net > 0 ? "border-transparent bg-emerald-500/10" : net < 0 ? "border-transparent bg-rose-500/8" : "border-transparent bg-sky-500/10"
-            : weekend ? "border-transparent bg-on-surface/4" : "border-outline-variant/45";
+            : weekend ? "border-transparent bg-emerald-500/6" : "border-outline-variant/50";
           return (
             <button type="button" key={key} aria-label={dayLabel(key) + ", " + (day?.count ?? 0) + " transactions"}
               aria-current={key === today ? "date" : undefined} aria-pressed={active}
