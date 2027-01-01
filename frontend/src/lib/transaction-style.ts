@@ -23,7 +23,7 @@ const styles = {
 type CategoryKey = keyof typeof styles;
 const aliases: [RegExp, CategoryKey][] = [
   [/\b(food|dining|lunch|grocer(?:y|ies)|coffee|restaurant)\b/, "food"],
-  [/\b(transport(?:ation)?|commute|grab|gas|fuel|taxi)\b/, "transport"],
+  [/\b(transpo(?:rt(?:ation)?)?|commute|grab|gas|fuel|taxi|jeepney|fare|mrt|lrt|bus|angkas)\b/, "transport"],
   [/\b(travel|trip|flight)\b/, "travel"],
   [/\b(bills?|electric(?:ity)?|internet|subscriptions?|netflix)\b/, "bills"],
   [/\b(shopping|game)\b/, "shopping"],
