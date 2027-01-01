@@ -555,16 +555,15 @@ const KwartaAI = () => {
               <button
                 type="button"
                 onClick={() => setIsMenuOpen((open) => !open)}
-                aria-haspopup="menu"
+                aria-label="More actions"
                 aria-expanded={isMenuOpen}
                 title="More actions"
-                className="flex cursor-pointer items-center rounded-full p-2 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
+                className="flex cursor-pointer size-11 items-center justify-center rounded-full p-2 text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
               >
                 <EllipsisVertical aria-hidden size={20} />
               </button>
 
-              {isMenuOpen ? (
-                <div className="absolute right-0 top-full z-20 mt-2 w-56 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest p-2 shadow-[0_20px_50px_rgba(15,23,42,0.12)]">
+              <div inert={!isMenuOpen} className="action-popover absolute right-0 top-full z-20 mt-2 w-56 overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest p-2 shadow-[0_20px_50px_rgba(15,23,42,0.12)]">
                   <button
                     type="button"
                     onClick={() => {
@@ -584,8 +583,7 @@ const KwartaAI = () => {
                     <ArrowDown aria-hidden size={18} />
                     Jump to latest
                   </button>
-                </div>
-              ) : null}
+              </div>
             </div>
           </div>
 
