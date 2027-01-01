@@ -96,13 +96,11 @@ function WalletOptions({ active, pending, onEdit, onArchive, onDelete }: {
       }
     }}>
       <button className={iconButton} aria-label="Wallet options" aria-expanded={open} onClick={() => setOpen(!open)}><Ellipsis size={20} /></button>
-      {open && (
-        <div className="absolute right-0 z-10 w-44 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-1 shadow-lg [&>button]:flex [&>button]:min-h-10 [&>button]:w-full [&>button]:items-center [&>button]:gap-3 [&>button]:rounded-lg [&>button]:px-3 [&>button]:text-sm [&>button]:hover:bg-on-surface/5">
+      <div inert={!open} className="action-popover absolute right-0 z-10 w-44 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-1 shadow-lg [&>button]:flex [&>button]:min-h-11 [&>button]:w-full [&>button]:items-center [&>button]:gap-3 [&>button]:rounded-lg [&>button]:px-3 [&>button]:text-sm [&>button]:hover:bg-on-surface/5">
           <button onClick={onEdit}><Pencil size={16} /> Edit wallet</button>
           <button disabled={pending} onClick={() => { setOpen(false); onArchive(); }}><Archive size={16} /> {active ? "Archive" : "Restore"}</button>
           <button className="text-error" onClick={onDelete}><Trash2 size={16} /> Delete wallet</button>
-        </div>
-      )}
+      </div>
     </div>
   );
 }
