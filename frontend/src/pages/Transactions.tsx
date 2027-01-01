@@ -106,7 +106,7 @@ const Transactions = () => {
   if (isLoadingError) return null; // The shared sync banner offers a retry.
 
   return (
-    <div className="space-y-3 animate-fade-in">
+    <div className="space-y-4 animate-fade-in">
       {/* HEADER */}
       <header className="flex flex-wrap justify-between items-center gap-3">
         <div>
@@ -124,7 +124,7 @@ const Transactions = () => {
       </header>
 
       {/* FILTERS */}
-      <section className="grid grid-cols-2 items-center gap-2 lg:grid-cols-[minmax(0,1fr)_170px_170px]">
+      <section className="grid grid-cols-2 items-center gap-3 lg:grid-cols-[minmax(0,1fr)_170px_170px]">
         <div className="relative col-span-2 min-w-0 lg:col-span-1">
           <Search aria-hidden size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant/70" />
           <input
@@ -152,7 +152,7 @@ const Transactions = () => {
       </section>
 
       <div inert={!calendarOpen} className={"grid motion-safe:transition-[grid-template-rows,opacity,margin] motion-safe:duration-300 motion-safe:ease-in-out " +
-        (calendarOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 -mb-3")}>
+        (calendarOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0 -mb-4")}>
         <div className="min-h-0 overflow-hidden">
           <TransactionCalendar transactions={matching} selected={calendarPeriod} onSelect={choosePeriod} />
         </div>
