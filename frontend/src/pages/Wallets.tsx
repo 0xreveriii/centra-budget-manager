@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { StyledSelect } from "@/components/ui/styled-select";
 import FieldError from "@/components/FieldError";
 import { cn } from "@/lib/utils";
 import { useCurrencyFormatter } from "@/hooks/use-currency-formatter";
@@ -495,14 +494,16 @@ const Wallets = () => {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="wallet-type">Account type</Label>
-                <StyledSelect
+                <select
                   id="wallet-type"
+                  className="h-11 w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 text-base font-semibold text-on-surface focus:ring-2 focus:ring-primary/20"
                   value={form.type}
-                  onChange={(value) => setForm({ ...form, type: value })}
-                  searchable
-                  searchPlaceholder="Search account types..."
-                  options={WALLET_TYPES}
-                />
+                  onChange={(event) => setForm({ ...form, type: event.target.value })}
+                >
+                  {WALLET_TYPES.map(({ value, label }) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="wallet-balance">Starting balance</Label>
