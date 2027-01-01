@@ -621,6 +621,22 @@
   letter-spacing: -0.035em;
 }
 
+.action-popover {
+  transform-origin: top right;
+}
+
+.action-popover[inert] {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px) scale(0.98);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .action-popover {
+    transition: transform 180ms ease-out, opacity 150ms ease-out, visibility 180ms;
+  }
+}
+
 /* Keep the signed-in workspace neutral alongside the emerald navigation. */
 html:not(.dark):not(.high-contrast) .app-shell {
   --color-background: #ffffff;
