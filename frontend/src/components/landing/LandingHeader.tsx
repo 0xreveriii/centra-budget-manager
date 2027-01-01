@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Contrast, Menu, Pause, Play, X } from "lucide-react";
-import { m, useMotionValueEvent, useScroll } from "framer-motion";
+import { AnimatePresence, m, useMotionValueEvent, useScroll } from "framer-motion";
 import { Link } from "react-router-dom";
 import { CentraBrand } from "@/components/CentraBrand";
 import { useLandingMotionPreference } from "@/components/landing/LandingMotionPreference";
@@ -200,12 +200,14 @@ export default function LandingHeader() {
         </div>
       </m.div>
 
+      <AnimatePresence>
       {mobileMenuOpen ? (
         <m.div
           id="mobile-landing-menu"
           initial={reduceMotion ? false : { opacity: 0, y: -8, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 28 }}
+          exit={{ opacity: 0, y: -6, scale: 0.99 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
           className="mx-auto mt-2 w-[calc(100%-24px)] max-w-[1280px] rounded-[1.4rem] border border-[#d7e1d9] bg-[#fbfdfa]/98 p-3 text-[#153a2c] shadow-[0_24px_64px_rgba(23,63,48,0.16)] backdrop-blur-xl md:hidden dark:border-white/10 dark:bg-[#111411]/98 dark:text-[#f2f6f2] dark:shadow-[0_24px_64px_rgba(3,20,12,0.28)]"
         >
           <nav aria-label="Mobile landing sections" className="flex flex-col gap-1 text-sm font-semibold">
@@ -247,6 +249,7 @@ export default function LandingHeader() {
           </nav>
         </m.div>
       ) : null}
+      </AnimatePresence>
     </m.header>
   );
 }
