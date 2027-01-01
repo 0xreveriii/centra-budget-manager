@@ -228,11 +228,6 @@ export function StyledSelect({
                   type="button"
                   role="option"
                   aria-selected={option.value === value}
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    choose(index);
-                  }}
                   onMouseEnter={() => setActiveIndex(index)}
                   onClick={() => choose(index)}
                   className={cn(
