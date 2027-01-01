@@ -106,7 +106,7 @@ const Transactions = () => {
   if (isLoadingError) return null; // The shared sync banner offers a retry.
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="flex flex-col gap-4 animate-fade-in">
       {/* HEADER */}
       <header className="flex flex-wrap justify-between items-center gap-3">
         <div>
