@@ -34,7 +34,7 @@ export default function SocialAuthButtons({ onSocial, disabled }: SocialAuthButt
           <img
             src="/assets/brand/apple-sign-in-logo.png"
             alt=""
-            className="absolute left-1/2 top-1/2 size-9 max-w-none -translate-x-1/2 -translate-y-1/2 object-contain mix-blend-multiply dark:invert dark:mix-blend-screen"
+            className="absolute left-1/2 top-1/2 size-11 max-w-none -translate-x-1/2 -translate-y-1/2 object-contain mix-blend-multiply dark:invert dark:mix-blend-screen"
           />
         </span>
         Continue with Apple
