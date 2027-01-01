@@ -30,11 +30,11 @@ export default function SocialAuthButtons({ onSocial, disabled }: SocialAuthButt
         disabled={disabled}
         className="h-12 rounded-lg border-slate-300 bg-white text-sm font-semibold text-slate-900 shadow-none hover:border-slate-400 hover:bg-slate-50 focus-visible:ring-primary/30"
       >
-        <span className="relative h-5 w-8 shrink-0" aria-hidden="true">
+        <span className="relative size-5 shrink-0 overflow-hidden" aria-hidden="true">
           <img
             src="/assets/brand/apple-sign-in-logo.png"
             alt=""
-            className="absolute left-1/2 top-1/2 h-10 w-10 max-w-none -translate-x-1/2 -translate-y-1/2 object-contain dark:invert dark:mix-blend-screen"
+            className="absolute left-1/2 top-1/2 size-9 max-w-none -translate-x-1/2 -translate-y-1/2 object-contain mix-blend-multiply dark:invert dark:mix-blend-screen"
           />
         </span>
         Continue with Apple
