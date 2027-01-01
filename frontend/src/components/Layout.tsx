@@ -30,7 +30,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           >
             <Menu aria-hidden size={20} />
           </button>
-          <h1 className="font-bold text-primary text-lg" style={{ fontFamily: "Inter, sans-serif", letterSpacing: "-0.3px" }}>
+          <h1 className="font-bold text-slate-950 dark:text-white text-lg" style={{ fontFamily: "Inter, sans-serif", letterSpacing: "-0.3px" }}>
             centra
           </h1>
           <div className="w-11"></div> {/* Spacer for center alignment */}
