@@ -17,7 +17,7 @@ export default function SiteHeader() {
           aria-label="Centra home"
           className="flex h-11 w-[140px] items-center justify-self-start overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:w-[184px]"
         >
-          <CentraBrand className="shrink-0" />
+          <CentraBrand className="shrink-0 brightness-0 dark:brightness-100" />
         </Link>
 
         <nav
