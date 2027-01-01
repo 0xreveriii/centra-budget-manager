@@ -167,7 +167,7 @@ function DashboardSidebar({ compact }: { compact: boolean }) {
       <div className={cn("flex shrink-0 items-center border-b border-[#bccabe]/30 px-3", compact ? "h-12" : "h-14")}>
         <div className="flex min-w-0 translate-x-1 items-center gap-1.5">
           <span aria-hidden="true" className="relative h-5 w-5 shrink-0 overflow-hidden"><CentraMark compact /></span>
-          <span className="truncate text-[15px] font-bold tracking-[-0.3px] text-[#1a7a5e] dark:text-[#75f0ad]">
+          <span className="truncate text-[15px] font-bold tracking-[-0.3px] text-slate-950 dark:text-white">
             centra
           </span>
         </div>
@@ -363,7 +363,7 @@ export default function CentraDashboardPreview({
         <div className="min-w-0 flex-1 bg-background dark:bg-[#0a0a0a]">
           <header className="flex h-11 items-center justify-between border-b border-outline-variant bg-white px-3 sm:hidden dark:border-[#343434] dark:bg-[#121212]">
             <PreviewIcon icon={Menu} className="text-[18px] text-slate-600 dark:text-[#ededed]" />
-            <span className="text-[14px] font-bold tracking-[-0.3px] text-primary dark:text-[#75f0ad]">centra</span>
+            <span className="text-[14px] font-bold tracking-[-0.3px] text-slate-950 dark:text-white">centra</span>
             <span aria-hidden="true" className="w-[18px]" />
           </header>
 
