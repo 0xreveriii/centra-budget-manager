@@ -21,7 +21,7 @@ export default function AuthPageShell({
   const isRegister = mode === "register";
 
   return (
-    <div className="min-h-[100dvh] bg-[#f2f6f4] text-slate-950 dark:bg-[#0a0a0a] dark:text-[#f5f5f5]">
+    <div className="min-h-[100dvh] bg-white text-slate-950 dark:bg-[#0a0a0a] dark:text-[#f5f5f5]">
       <SiteHeader />
 
       <main className="mx-auto w-full max-w-[1560px] p-4 sm:p-6">
@@ -48,7 +48,7 @@ export default function AuthPageShell({
             </div>
           </section>
 
-          <section className="flex min-h-[720px] items-center justify-center bg-[#fcfdfc] px-5 py-12 dark:bg-[#121212] sm:px-10 lg:min-h-[760px] lg:px-14 lg:py-16 xl:px-20">
+          <section className="flex min-h-[720px] items-center justify-center bg-white px-5 py-12 dark:bg-[#121212] sm:px-10 lg:min-h-[760px] lg:px-14 lg:py-16 xl:px-20">
             <div className="w-full max-w-[520px]">
               <div className="mb-9 text-center">
                 <h1 className="text-[30px] font-extrabold leading-tight tracking-[-0.035em] text-slate-950 sm:text-[36px]">
