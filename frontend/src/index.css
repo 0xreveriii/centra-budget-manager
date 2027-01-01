@@ -623,11 +623,11 @@
 
 /* Keep the signed-in workspace neutral alongside the emerald navigation. */
 html:not(.dark):not(.high-contrast) .app-shell {
-  --color-background: #f5f8f6;
-  --color-surface: #f5f8f6;
-  --color-surface-container-low: #eff5f2;
-  --color-surface-container: #e7efeb;
-  --color-surface-container-high: #e0ebe5;
-  --color-surface-container-highest: #d7e6de;
-  --color-outline-variant: #d4e0da;
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-container-low: #f7f8fa;
+  --color-surface-container: #f1f3f5;
+  --color-surface-container-high: #e9ecef;
+  --color-surface-container-highest: #e1e5ea;
+  --color-outline-variant: #d9dee4;
 }
