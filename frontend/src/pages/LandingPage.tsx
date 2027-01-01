@@ -77,17 +77,17 @@ function IntroReveal() {
       }}
       transition={{ duration: 2.15, times: [0, 0.48, 0.9, 1], ease: EASE_WIPE }}
       onAnimationComplete={() => setVisible(false)}
-      className="pointer-events-none fixed inset-0 z-[80] overflow-hidden bg-[#050806]"
+      className="pointer-events-none fixed inset-0 z-[80] overflow-hidden bg-white dark:bg-[#050806]"
     >
       <img
         src={flowMesh}
         alt=""
         width="1672"
         height="941"
-        className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70"
+        className="absolute inset-0 h-full w-full scale-110 object-cover hidden dark:block opacity-70"
         decoding="async"
       />
-      <div className="absolute inset-0 bg-[linear-gradient(110deg,rgba(3,7,5,0.82)_0%,rgba(3,7,5,0.12)_58%,rgba(3,7,5,0.66)_100%)]" />
+      <div className="absolute inset-0 hidden dark:block bg-[linear-gradient(110deg,rgba(3,7,5,0.82)_0%,rgba(3,7,5,0.12)_58%,rgba(3,7,5,0.66)_100%)]" />
 
       <m.div
         data-intro-wave
@@ -108,16 +108,16 @@ function IntroReveal() {
           background:
             "radial-gradient(ellipse 92% 76% at 8% 112%, rgba(214,255,118,0.98) 0%, rgba(132,244,168,0.9) 26%, rgba(38,173,104,0.62) 48%, rgba(8,85,52,0.2) 64%, transparent 76%)",
         }}
-        className="absolute inset-0 mix-blend-screen"
+        className="absolute inset-0 hidden dark:block mix-blend-screen"
       />
 
       <m.div
         initial={{ opacity: 0, y: 18, filter: "blur(10px)" }}
         animate={{ opacity: [0, 1, 1, 0], y: [18, 0, 0, -12], filter: ["blur(10px)", "blur(0px)", "blur(0px)", "blur(6px)"] }}
         transition={{ duration: 1.7, times: [0, 0.28, 0.7, 1], ease: EASE_OUT }}
-        className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center text-[#f1f7f2]"
+        className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center text-slate-950 dark:text-white"
       >
-        <span className="text-sm font-semibold uppercase tracking-[0.24em] text-[#a8e9c2]">Centra</span>
+        <span className="text-sm font-semibold uppercase tracking-[0.24em] text-slate-950 dark:text-white">Centra</span>
         <span className="mt-4 text-balance text-[clamp(2.5rem,7vw,6.5rem)] font-semibold leading-[0.92] tracking-[-0.065em]">
           Your money, in motion.
         </span>
@@ -173,7 +173,7 @@ function Hero() {
         <m.div
           aria-hidden="true"
           style={reduceMotion ? undefined : { y: backgroundY }}
-          className="pointer-events-none absolute inset-x-0 -top-32 h-[75rem] bg-[radial-gradient(circle_at_76%_18%,rgba(128,190,166,0.32),transparent_28%),radial-gradient(circle_at_28%_52%,rgba(223,248,233,0.7),transparent_30%)] dark:bg-[radial-gradient(circle_at_76%_18%,rgba(0,83,61,0.34),transparent_28%),radial-gradient(circle_at_28%_52%,rgba(35,72,54,0.34),transparent_30%)]"
+          className="pointer-events-none absolute inset-x-0 -top-32 h-[75rem] dark:bg-[radial-gradient(circle_at_76%_18%,rgba(0,83,61,0.34),transparent_28%),radial-gradient(circle_at_28%_52%,rgba(35,72,54,0.34),transparent_30%)]"
         />
 
         <div className="relative mx-auto grid w-full min-w-0 max-w-[1500px] grid-cols-[minmax(0,1fr)] items-center gap-12 lg:grid-cols-[minmax(0,0.66fr)_minmax(0,1.34fr)] lg:gap-8 xl:gap-12">
@@ -231,7 +231,7 @@ function LandingExperience() {
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion={reduceMotion ? "always" : "never"}>
-        <div id="top" className="centra-landing min-h-[100dvh] w-full overflow-x-clip bg-[#f8faf7] font-landing text-[#142019] selection:bg-[#9cf0bf] selection:text-[#062117] dark:bg-[#0b0e0c] dark:text-[#eff5f0]">
+        <div id="top" className="centra-landing min-h-[100dvh] w-full overflow-x-clip bg-white font-landing text-[#142019] selection:bg-[#9cf0bf] selection:text-[#062117] dark:bg-[#0b0e0c] dark:text-[#eff5f0]">
           <ScrollProgress />
           <IntroReveal />
           <a
