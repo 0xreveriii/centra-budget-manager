@@ -79,7 +79,7 @@ const Sidebar = () => {
           bg-surface-container-lowest border-r border-outline-variant
           flex flex-col z-[70]
           overflow-hidden
-          transition-[width] duration-300 ease-[cubic-bezier(0.2,0,0,1)]
+          transition-[translate,visibility] duration-200 motion-reduce:transition-none md:transition-[width] md:duration-300 ease-[cubic-bezier(0.2,0,0,1)]
           ${mobileSidebarOpen ? "translate-x-0" : "invisible -translate-x-full md:visible md:translate-x-0"}
           ${isCollapsed ? "w-[280px] md:w-[56px] cursor-col-resize" : "w-[280px] md:w-[244px]"}
         `}
