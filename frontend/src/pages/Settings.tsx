@@ -234,6 +234,22 @@ const Settings = () => {
         </div>
       </section>
 
+      <section className="mb-5 rounded-xl border border-outline-variant/70 bg-surface-container-lowest px-3 py-3 sm:px-4">
+        <a
+          href="https://github.com/0xreveriii/centra-budget-manager/issues/new?body=Steps%20to%20reproduce%3A%0A%0AExpected%20result%3A%0A%0AActual%20result%3A%0A%0ADevice%20and%20browser%3A%0A"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-describedby="bug-report-privacy"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary hover:underline"
+        >
+          Report a bug on GitHub
+          <ExternalLink aria-hidden size={16} />
+        </a>
+        <p id="bug-report-privacy" className="text-xs leading-5 text-on-surface-variant">
+          Reports are public. Leave out names, account details, balances and screenshots of your finances.
+        </p>
+      </section>
+
       {/* Legal Section */}
       <section className="mb-5">
         <div className="mb-2 flex items-center gap-2">
