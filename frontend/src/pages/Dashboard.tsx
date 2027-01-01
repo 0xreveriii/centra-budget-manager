@@ -560,9 +560,9 @@ const Dashboard = () => {
                   return (
                     <tr key={tx.trans_id} className="transition-colors hover:bg-surface-container-low/70">
                       <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-start gap-3 lg:items-center">
                           <TransactionIcon category={tx.category} description={tx.description} type={tx.type} />
-                          <div>
+                          <div className="min-w-0">
                             <div className="font-bold text-on-background [overflow-wrap:anywhere]">{tx.description}</div>
                             <div className="text-xs text-on-surface-variant lg:hidden">{formatDate(tx.dateoftrans)} · {tx.wallet_type} · {tx.type}</div>
                             {tx.category ? (
