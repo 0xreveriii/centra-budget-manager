@@ -117,7 +117,7 @@ export default function LandingFooter() {
             <CentraBrand
               to="/"
               alt="Centra home"
-              className="origin-left scale-[1.08] brightness-0 dark:brightness-100"
+              className="origin-left scale-[1.08]"
             />
             <p className="mt-7 text-sm font-semibold tracking-[-0.01em] text-[#24523d] dark:text-[#b9e9cb]">
               Personal finance, made legible.

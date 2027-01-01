@@ -48,6 +48,7 @@ export function CentraBrand({
       className={cn(
         "inline-flex h-14 items-center overflow-visible sm:h-16",
         align === "left" && "-ml-3",
+        !surface && "brightness-0 dark:invert",
         className,
       )}
     >
