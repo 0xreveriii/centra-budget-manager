@@ -176,7 +176,11 @@ const Transactions = () => {
                   <ChevronDown aria-hidden size={16} className="shrink-0 text-on-surface-variant group-open:rotate-180" />
                 </summary>
                 <div className="flex items-center justify-between gap-2 bg-on-surface/3 px-3 py-1 text-xs text-on-surface-variant">
-                  <span className="[overflow-wrap:anywhere]">{tx.type} · {tx.wallet_type} · {formatTime(tx.dateoftrans)}</span>
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 py-2 [overflow-wrap:anywhere]">
+                    <span className="font-semibold text-on-surface">{tx.type}</span>
+                    <span>{tx.wallet_type}</span>
+                    <span>{formatTime(tx.dateoftrans)}</span>
+                  </span>
                   {tx.savings_goal_id ? <Link to="/goals" className="py-3 font-semibold text-primary underline">Goals</Link> : <button type="button" aria-label={`Delete transaction: ${tx.description}`} onClick={() => setDeleteId(tx.trans_id)} className="min-h-11 shrink-0 px-2 font-semibold text-error">Delete</button>}
                 </div>
               </details>
