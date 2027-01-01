@@ -21,6 +21,14 @@ test("legacy transactions without a category can still use description hints", (
   assert.equal(getTransactionStyle("", "Grab ride", "Expense"), getTransactionStyle("transport", "", "Expense"));
 });
 
+test("local transpo labels take precedence over generic travel hints", () => {
+  const commute = "Ayala to United Travel Transpo";
+  const transport = getTransactionStyle("transport", "", "Expense");
+  assert.equal(getTransactionStyle(null, commute, "Expense"), transport);
+  assert.equal(getTransactionStyle("Transpo", commute, "Expense"), transport);
+  assert.equal(getTransactionStyle("travel", commute, "Expense"), getTransactionStyle("travel", "", "Expense"));
+});
+
 test("transactions distinguish goal deposits from ordinary wallet transfers", () => {
   const deposit = getTransactionStyle("savings", "Saved for lunch", "Transfer");
   assert.equal(deposit, getTransactionStyle("savings", null, "Income"));
