@@ -179,16 +179,17 @@ const Settings = () => {
 
           {/* Currency Display Row */}
           <div className="flex items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-on-surface">
+            <label htmlFor="settings-currency-display" className="min-w-0 flex-1 cursor-pointer">
+              <span className="block text-sm font-semibold text-on-surface">
                 Currency Display
-              </p>
-              <p className="text-xs leading-4 text-on-surface-variant">
+              </span>
+              <span className="block text-xs leading-4 text-on-surface-variant">
                 Show or hide the Pesos symbol (₱) in amounts.
-              </p>
-            </div>
+              </span>
+            </label>
             <label className="relative inline-flex shrink-0 items-center cursor-pointer before:absolute before:-inset-y-3 before:-inset-x-1 hover:scale-105 transition-transform">
               <input
+                id="settings-currency-display"
                 checked={showCurrencySymbol}
                 onChange={(event) => setShowCurrencySymbol(event.target.checked)}
                 className="sr-only peer"
