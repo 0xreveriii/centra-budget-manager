@@ -121,6 +121,10 @@
       [type="radio"], [type="file"], [type="range"], [type="color"], [type="date"])) {
     cursor: pointer;
   }
+
+  :where(button, summary, nav, label, [role="button"], [role="option"]) {
+    user-select: none;
+  }
   }
 
   /*
