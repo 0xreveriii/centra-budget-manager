@@ -272,15 +272,15 @@ const Settings = () => {
               <ExternalLink aria-hidden size={16} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </span>
           </Link>
-          <div className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low group/row">
+          <Link to="/terms" target="_blank" rel="noopener noreferrer" className="group flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low focus-visible:outline-offset-[-2px]">
             <p className="text-sm font-semibold text-on-surface">
               Terms of Use
             </p>
-            <Link to="/terms" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-bold text-primary hover:text-primary-container group">
+            <span className="flex items-center gap-1 text-xs font-bold text-primary hover:text-primary-container">
               View Terms
               <ExternalLink aria-hidden size={16} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-            </Link>
-          </div>
+            </span>
+          </Link>
         </div>
       </section>
 
