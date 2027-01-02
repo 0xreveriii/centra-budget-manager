@@ -320,6 +320,7 @@ const Settings = () => {
         <div className="space-y-2">
           <Label htmlFor="delete-account-confirmation">Type DELETE to confirm</Label>
           <Input
+            className="cursor-text select-text"
             id="delete-account-confirmation"
             value={deleteConfirmation}
             onChange={event => setDeleteConfirmation(event.target.value)}
