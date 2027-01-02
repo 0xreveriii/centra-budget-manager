@@ -115,6 +115,12 @@
     cursor: text;
     user-select: text;
   }
+
+  :where(a[href], summary, select, label[for], label:has(input), [role="button"],
+    input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"],
+      [type="radio"], [type="file"], [type="range"], [type="color"], [type="date"])) {
+    cursor: pointer;
+  }
   }
 
   /*
