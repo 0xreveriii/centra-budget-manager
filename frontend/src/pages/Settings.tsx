@@ -263,15 +263,15 @@ const Settings = () => {
           </h3>
         </div>
         <div className="bg-surface-container-lowest border border-outline-variant/70 rounded-xl overflow-hidden divide-y divide-outline-variant/30">
-          <div className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low group/row">
+          <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="group flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low focus-visible:outline-offset-[-2px]">
             <p className="text-sm font-semibold text-on-surface">
               Privacy Policy
             </p>
-            <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs font-bold text-primary hover:text-primary-container group">
+            <span className="flex items-center gap-1 text-xs font-bold text-primary hover:text-primary-container">
               View Policy
               <ExternalLink aria-hidden size={16} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-            </Link>
-          </div>
+            </span>
+          </Link>
           <div className="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low group/row">
             <p className="text-sm font-semibold text-on-surface">
               Terms of Use
