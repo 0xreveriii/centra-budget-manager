@@ -1,5 +1,6 @@
 import React from "react";
 import Sidebar from "./Sidebar";
+import { MobileBrand } from "./CentraBrand";
 import { useUiStore } from "@/stores/ui-store";
 import { AddTransactionModal } from "./AddTransactionModal";
 import { TransferFundsModal } from "./TransferFundsModal";
@@ -30,8 +31,8 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
           >
             <Menu aria-hidden size={20} />
           </button>
-          <h1 className="font-bold text-slate-950 dark:text-white text-lg" style={{ fontFamily: "Inter, sans-serif", letterSpacing: "-0.3px" }}>
-            centra
+          <h1 className="flex text-lg" style={{ fontFamily: "Inter, sans-serif" }}>
+            <MobileBrand />
           </h1>
           <div className="w-11"></div> {/* Spacer for center alignment */}
         </header>
