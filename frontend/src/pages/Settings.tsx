@@ -244,7 +244,7 @@ const Settings = () => {
           target="_blank"
           rel="noopener noreferrer"
           aria-describedby="bug-report-privacy"
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary hover:underline"
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-primary hover:underline"
         >
           Report a bug on GitHub
           <ExternalLink aria-hidden size={16} />
