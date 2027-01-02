@@ -155,14 +155,15 @@ const Settings = () => {
 
           {/* Language Row */}
           <div className="flex items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-on-surface">Language</p>
-              <p className="text-xs leading-4 text-on-surface-variant">
+            <label htmlFor="settings-language" className="min-w-0 flex-1 cursor-pointer">
+              <span className="block text-sm font-semibold text-on-surface">Language</span>
+              <span className="block text-xs leading-4 text-on-surface-variant">
                 Choose a display language.
-              </p>
-            </div>
+              </span>
+            </label>
             <div className="w-[120px] shrink-0 sm:w-[148px]">
               <StyledSelect
+                id="settings-language"
                 value={language}
                 onChange={setLanguage}
                 options={[
