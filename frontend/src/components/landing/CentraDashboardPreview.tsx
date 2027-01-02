@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowRightLeft, ArrowUp, Banknote, CalendarDays, Car, ChevronDown, ChevronUp, House, LayoutDashboard, Menu, PanelLeftClose, PiggyBank, Plus, ReceiptText, ShoppingCart, Sparkles, Target, TrendingDown, TrendingUp, Utensils, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { useId } from "react";
-import { CentraMark } from "../CentraBrand";
+import { CentraMark, MobileBrand } from "../CentraBrand";
 import { m } from "framer-motion";
 import { useLandingReducedMotion } from "@/components/landing/LandingMotionPreference";
 import { cn } from "@/lib/utils";
@@ -363,7 +363,7 @@ export default function CentraDashboardPreview({
         <div className="min-w-0 flex-1 bg-background dark:bg-[#0a0a0a]">
           <header className="flex h-11 items-center justify-between border-b border-outline-variant bg-white px-3 sm:hidden dark:border-[#343434] dark:bg-[#121212]">
             <PreviewIcon icon={Menu} className="text-[18px] text-slate-600 dark:text-[#ededed]" />
-            <span className="text-[14px] font-bold tracking-[-0.3px] text-slate-950 dark:text-white">centra</span>
+            <span className="flex text-[14px]"><MobileBrand /></span>
             <span aria-hidden="true" className="w-[18px]" />
           </header>
 
