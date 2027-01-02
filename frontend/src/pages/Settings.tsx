@@ -134,15 +134,16 @@ const Settings = () => {
 
           {/* Contrast Row */}
           <div className="flex items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-on-surface">
+            <label htmlFor="settings-contrast" className="min-w-0 flex-1 cursor-pointer">
+              <span className="block text-sm font-semibold text-on-surface">
                 Contrast Adjustment
-              </p>
-              <p className="text-xs leading-4 text-on-surface-variant">
+              </span>
+              <span className="block text-xs leading-4 text-on-surface-variant">
                 Increase text and border contrast.
-              </p>
-            </div>
+              </span>
+            </label>
             <button
+              id="settings-contrast"
               type="button"
               aria-pressed={highContrast}
               onClick={() => setHighContrast(!highContrast)}
