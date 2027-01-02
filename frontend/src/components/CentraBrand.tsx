@@ -7,7 +7,7 @@ const WORDMARK = {
   dark: "/assets/images/CentraTextDark_Only.png",
 };
 
-// The sidebar and its landing page preview crop the mark out of the wordmark.
+// Crop the mark out of the themed wordmark for compact navigation.
 export function CentraMark({ compact, hidden }: { compact?: boolean; hidden?: boolean }) {
   const theme = useUiStore((s) => s.theme);
   return (
@@ -21,6 +21,17 @@ export function CentraMark({ compact, hidden }: { compact?: boolean; hidden?: bo
       )}
       style={compact ? { left: "-81.3px", top: "-45.2px" } : { left: "-112.5px", top: "-62.9px" }}
     />
+  );
+}
+
+export function MobileBrand() {
+  return (
+    <span className="inline-flex items-center gap-1.5 font-bold tracking-[-0.3px] text-slate-950 dark:text-white">
+      <span aria-hidden="true" className="relative size-5 shrink-0 overflow-hidden">
+        <CentraMark compact />
+      </span>
+      centra
+    </span>
   );
 }
 
