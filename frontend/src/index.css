@@ -125,6 +125,9 @@
   :where(button, summary, nav, label, [role="button"], [role="option"]) {
     user-select: none;
   }
+
+  :where(input, textarea, select):disabled {
+    cursor: not-allowed;
   }
 
   /*
