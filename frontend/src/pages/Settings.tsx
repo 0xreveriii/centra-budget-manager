@@ -111,16 +111,17 @@ const Settings = () => {
         <div className="bg-surface-container-lowest border border-outline-variant/70 rounded-xl overflow-hidden divide-y divide-outline-variant/30">
           {/* Dark Mode Row */}
           <div className="flex items-center justify-between gap-3 px-3 py-2.5 transition-colors sm:px-4 hover:bg-surface-container-low">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-on-surface">
+            <label htmlFor="settings-dark-mode" className="min-w-0 flex-1 cursor-pointer">
+              <span className="block text-sm font-semibold text-on-surface">
                 Dark Mode
-              </p>
-              <p className="text-xs leading-4 text-on-surface-variant">
+              </span>
+              <span className="block text-xs leading-4 text-on-surface-variant">
                 Use a dark background.
-              </p>
-            </div>
+              </span>
+            </label>
             <label className="relative inline-flex shrink-0 items-center cursor-pointer before:absolute before:-inset-y-3 before:-inset-x-1 hover:scale-105 transition-transform">
               <input
+                id="settings-dark-mode"
                 className="sr-only peer"
                 type="checkbox"
                 aria-label="Dark Mode"
