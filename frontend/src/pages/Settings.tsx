@@ -92,7 +92,7 @@ const Settings = () => {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[720px] animate-fade-in">
+    <div className="mx-auto w-full max-w-[720px] cursor-default select-none animate-fade-in">
       <header className="mb-5">
         <h2 className="font-h1 text-h1 text-on-surface">Settings</h2>
         <p className="mt-1 hidden text-sm text-on-surface-variant sm:block">
